@@ -85,11 +85,24 @@ export class FabricNotebookContext {
 		return FabricNotebookContext._context.get(guid);
 	}
 
+	/** Returns the context of the notebook the given URI belongs to - works for the notebook URI and for its cell URIs. */
 	static getForUri(uri: vscode.Uri): FabricNotebookContext {
-		const items = FabricNotebookContext._context;
+		// AIDEV-NOTE: resolve via the open notebook's metadata.guid - context.uri is only set for notebooks created via openNewNotebook,
+		// not for notebooks opened from disk or saved under a new URI
+		const uriString = uri.toString();
+		const notebook = vscode.workspace.notebookDocuments.find((nb) =>
+			nb.uri.toString() == uriString
+			|| nb.getCells().some((cell) => cell.document.uri.toString() == uriString));
 
-		for(let context of items.values()) {
-			if(context.uri && context.uri.path == uri.path) {
+		if (notebook?.metadata?.guid) {
+			const context = FabricNotebookContext.get(notebook.metadata.guid);
+			if (context) {
+				return context;
+			}
+		}
+
+		for (let context of FabricNotebookContext._context.values()) {
+			if (context.uri && context.uri.path == uri.path) {
 				return context;
 			}
 		}
