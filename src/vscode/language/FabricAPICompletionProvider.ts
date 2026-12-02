@@ -172,15 +172,15 @@ export class FabricAPICompletionProvider implements vscode.CompletionItemProvide
 
 				if (currentPath.startsWith('./')) {
 					const nbContext = FabricNotebookContext.getForUri(document.uri);
-					currentPath = Helper.joinPath(nbContext.apiRootPath, currentPath.slice(2));
+					const apiRootPath = nbContext?.apiRootPath ?? "/";
+					ThisExtension.Logger.logDebug("Resolving relative path '" + currentPath + "' using API_PATH '" + apiRootPath + "' ...");
+					// joinPath strips trailing slashes but the search below relies on it (same as for absolute paths)
+					currentPath = Helper.joinPath(apiRootPath, currentPath.slice(2)) + (currentPath.endsWith("/") ? "/" : "");
 				}
 
-				if (currentPath.startsWith('./')) {
-					const nbContext = FabricNotebookContext.getForUri(document.uri);
-					currentPath = Helper.joinPath('/v1', nbContext.apiRootPath, currentPath.slice(2));
-				}
-				else if (currentPath.startsWith('/') && !currentPath.startsWith('/v1')) {
-					currentPath = Helper.joinPath('/v1', currentPath);
+				if (currentPath.startsWith('/') && !currentPath.toLowerCase().startsWith('/v1/')) {
+					// plain concatenation to keep the trailing slash - duplicate slashes are removed below
+					currentPath = '/v1/' + currentPath;
 				}
 
 				// replace multiple slashes with one
