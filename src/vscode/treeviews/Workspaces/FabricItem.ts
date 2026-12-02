@@ -20,6 +20,7 @@ import { FabricItemTags } from './FabricItemTags';
 import { FabricAppliedTag } from './FabricAppliedTag';
 import { FabricItemRelationsDownstream } from './FabricItemRelationsDownstream';
 import { FabricItemRelationsUpstream } from './FabricItemRelationsUpstream';
+import { FabricItemMetadata } from './FabricItemMetadata';
 
 // https://vshaxe.github.io/vscode-extern/vscode/TreeItem.html
 export class FabricItem extends FabricWorkspaceTreeItem {
@@ -103,7 +104,8 @@ export class FabricItem extends FabricWorkspaceTreeItem {
 				children.push(new FabricItemDefinition(this));
 			}
 
-			const [tags, connections, upstreamRelations, downstreamRelations, shortcuts, jobInstances, jobSchedules, accessRoles] = await Promise.all([
+			const [metadata, tags, connections, upstreamRelations, downstreamRelations, shortcuts, jobInstances, jobSchedules, accessRoles] = await Promise.all([
+				this.getMetadataChild(),
 				this.getTagsChild(),
 				this.getConnectionsChild(),
 				this.getRelationsChild(FabricItemRelationsUpstream, `Could not load upstream relations for item '${this.itemName}' (ID: ${this.itemId})`),
@@ -114,11 +116,16 @@ export class FabricItem extends FabricWorkspaceTreeItem {
 				this.getDataAccessRolesChild()
 			]);
 
-			children.push(...[tags, connections, upstreamRelations, downstreamRelations, shortcuts, jobInstances, jobSchedules, accessRoles]
+			children.push(...[metadata, tags, connections, upstreamRelations, downstreamRelations, shortcuts, jobInstances, jobSchedules, accessRoles]
 				.filter((child): child is FabricWorkspaceTreeItem => child !== undefined));
 
 			return children;
 		}
+	}
+
+	private async getMetadataChild(): Promise<FabricWorkspaceTreeItem | undefined> {
+		// the home cluster serving the metadata is only resolved when the metadata is shown
+		return new FabricItemMetadata(this);
 	}
 
 	private async getTagsChild(): Promise<FabricWorkspaceTreeItem | undefined> {

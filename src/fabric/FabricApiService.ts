@@ -21,6 +21,12 @@ export abstract class FabricApiService {
 	protected static _authenticationProvider: string;
 	protected static _resourceId: string;
 
+	// The home cluster of the tenant (e.g. https://wabi-north-europe-h-primary-redirect.analysis.windows.net/).
+	// It is only returned in the `home-cluster-uri` header if a request was redirected to the home cluster,
+	// hence we keep the first value we see for the whole session.
+	private static _homeClusterUri: string | undefined;
+	private static _homeClusterUriPromise: Promise<string | undefined> | undefined;
+
 	// Keep only account metadata for the UI. Access tokens are deliberately kept
 	// local to getHeaders() so every request retrieves the current VS Code token.
 	protected static _vscodeAccount: vscode.AuthenticationSessionAccountInformation;
@@ -36,6 +42,9 @@ export abstract class FabricApiService {
 			this._clientId = FabricConfiguration.clientId;
 			this._authenticationProvider = FabricConfiguration.authenticationProvider;
 			this._resourceId = FabricConfiguration.resourceId;
+			// tenant/cloud might have changed
+			this._homeClusterUri = undefined;
+			this._homeClusterUriPromise = undefined;
 
 			await this.refreshConnection(clearSession);
 
@@ -175,6 +184,89 @@ export abstract class FabricApiService {
 		};
 	}
 
+	//#region Home Cluster
+	private static captureHomeClusterUri(response: Response): void {
+		if (this._homeClusterUri) {
+			return;
+		}
+		const homeClusterUri = response?.headers?.get("home-cluster-uri");
+		if (homeClusterUri) {
+			this._homeClusterUri = Helper.trimChar(homeClusterUri, "/", false, true);
+			this.Logger.logDebug(`Home cluster of tenant: ${this._homeClusterUri}`);
+		}
+	}
+
+	/** The home cluster URI if already known, without trailing slash. Use getHomeClusterUri() to resolve it if unknown. */
+	public static get HomeClusterUri(): string | undefined {
+		return this._homeClusterUri;
+	}
+
+	/**
+	 * Returns the home cluster URI of the tenant (without trailing slash).
+	 * It is taken from the `home-cluster-uri` header of any previous API response.
+	 * If no response contained it yet (it is only sent for redirected requests and is not exposed via CORS in the browser),
+	 * it is resolved via the Power BI cluster discovery endpoint.
+	 */
+	public static async getHomeClusterUri(): Promise<string | undefined> {
+		if (this._homeClusterUri) {
+			return this._homeClusterUri;
+		}
+		if (!this._homeClusterUriPromise) {
+			this._homeClusterUriPromise = this.discoverHomeClusterUri().finally(() => {
+				// allow a retry if the discovery failed
+				if (!this._homeClusterUri) {
+					this._homeClusterUriPromise = undefined;
+				}
+			});
+		}
+		return this._homeClusterUriPromise;
+	}
+
+	private static async discoverHomeClusterUri(): Promise<string | undefined> {
+		const endpoint = `${Helper.trimChar(FabricConfiguration.powerBIApiUrl, "/")}/powerbi/globalservice/v201606/clusterdetails`;
+
+		// try the Fabric token first (no additional consent), then a Power BI token
+		const headerProviders: (() => Promise<HeadersInit>)[] = [
+			async () => this.getHeaders(),
+			async () => {
+				const session = await this.getAADAccessToken([`${Helper.trimChar(FabricConfiguration.powerBIResourceId, "/")}/.default`], this._tenantId, this._clientId);
+				return {
+					"Authorization": 'Bearer ' + session.accessToken,
+					"Accept": 'application/json'
+				};
+			}
+		];
+
+		for (const getHeaders of headerProviders) {
+			try {
+				this.Logger.logInfo("GET " + endpoint);
+				const response = await fetch(endpoint, { method: "GET", headers: await getHeaders(), agent: getProxyAgent() });
+				this.captureHomeClusterUri(response);
+				if (this._homeClusterUri) {
+					return this._homeClusterUri;
+				}
+
+				const resultText = await response.text();
+				this.logResponse(response, resultText);
+				if (response.ok && resultText) {
+					const clusterUrl: string = JSON.parse(resultText)?.clusterUrl;
+					if (clusterUrl) {
+						this._homeClusterUri = Helper.trimChar(clusterUrl, "/", false, true);
+						this.Logger.logDebug(`Home cluster of tenant: ${this._homeClusterUri}`);
+						return this._homeClusterUri;
+					}
+				}
+			}
+			catch (error) {
+				this.Logger.logWarning(`Could not discover home cluster via ${endpoint}: ${error}`);
+			}
+		}
+
+		this.Logger.logWarning(`Could not determine the home cluster of the tenant!`);
+		return undefined;
+	}
+	//#endregion
+
 	public static getFullUrl(endpoint: string, params: any = undefined): string {
 		let baseItems = this._apiBaseUrl.split("/");
 		baseItems = baseItems.concat(["v1"]);
@@ -248,6 +340,7 @@ export abstract class FabricApiService {
 					agent: getProxyAgent()
 				};
 				let response: Response = await fetch(endpoint, requestConfig);
+				this.captureHomeClusterUri(response);
 
 				if (config.raw) {
 					return { "success": response as TSuccess };
@@ -485,6 +578,7 @@ export abstract class FabricApiService {
 				agent: getProxyAgent()
 			};
 			let response: Response = await fetch(endpoint, requestConfig);
+			this.captureHomeClusterUri(response);
 
 			// AIDEV-NOTE: Keep unrelated API results cached; clear only the mutated endpoint and its descendants.
 			if (response.ok) {

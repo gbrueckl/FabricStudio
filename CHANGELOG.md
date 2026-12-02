@@ -1,5 +1,8 @@
 # Change Log
 
+**v2.30.0**:
+- added `Metadata` viewer to all items in the Workspaces treeview which shows the (internal) metadata of the item (e.g. owner, creator, last modifier, capacity SKU, workload payload, artifact relations) as provided by the home cluster (`GET <home-cluster-uri>/metadata/artifacts/<itemId>`)
+
 **v2.29.1**:
 - fixed error when refreshing `Connetions` tree-view
 

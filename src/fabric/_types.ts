@@ -78,6 +78,7 @@ export const fabricApiItemTypes = [
 	, "ItemJobInstance"						//	An Item job instance.
 	, "ItemJobSchedules"					//	Folder for item job schedules.
 	, "ItemJobSchedule"						//	An Item job schedule.
+	, "ItemMetadata"						//	Metadata of an item (from the home cluster).
 	, "ItemDataAccessRoles"					//	Folder for item data access roles.	
 	, "ItemDataAccessRole"					//	An Item data access role.
 	, "ItemTags"							//	Folder for item tags.
