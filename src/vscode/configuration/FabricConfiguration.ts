@@ -304,6 +304,10 @@ export abstract class FabricConfiguration {
 		return CLOUD_CONFIGS[this.cloud].powerBIApiEndpoint;
 	}
 
+	static get powerBIResourceId(): string {
+		return CLOUD_CONFIGS[this.cloud].powerBIResourceId;
+	}
+
 	static get portalUrl(): string {
 		return CLOUD_CONFIGS[this.cloud].portalUrl;
 	}
