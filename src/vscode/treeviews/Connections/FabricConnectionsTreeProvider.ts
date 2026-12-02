@@ -54,7 +54,8 @@ export class FabricConnectionsTreeProvider implements vscode.TreeDataProvider<Fa
 		FabricApiService.clearCache("/v1/gateways");
 		FabricApiService.clearCache("/v1/connections");
 
-		this._onDidChangeTreeData.fire(tree_item);
+		// regardless of the item, we always need to refresh the whole tree, as the tree is built upon two root API calls
+		this._onDidChangeTreeData.fire(undefined);
 	}
 
 	getTreeItem(element: FabricConnectionTreeItem): FabricConnectionTreeItem {
@@ -119,21 +120,24 @@ export class FabricConnectionsTreeProvider implements vscode.TreeDataProvider<Fa
 							gateway = "OnPremisesGateway (use-only)";
 						}
 
-						treeItem = new FabricConnectionGenericFolder(
-							gateway,
-							gateway,
-							"Gateway",
-							undefined,
-							undefined,
-							vscode.TreeItemCollapsibleState.Collapsed
-						);
+						if (!gateways.has(gateway)) {
+							treeItem = new FabricConnectionGenericFolder(
+								gateway,
+								gateway,
+								"Gateway",
+								undefined,
+								undefined,
+								vscode.TreeItemCollapsibleState.Collapsed
+							);
 
-						gateways.set(gateway, treeItem);
+							gateways.set(gateway, treeItem);
+						}
 					}
 
 					itemToAdd = new FabricConnection(item, gateways.get(gateway));
 
-					gateways.get(gateway).addChild(itemToAdd);
+					let gatewayObj = gateways.get(gateway);
+					gatewayObj.addChild(itemToAdd);
 				}
 
 				children = Array.from(gateways.values()).sort((a, b) => a.label.toString().localeCompare(b.label.toString()));
