@@ -13,7 +13,7 @@ export class FabricWarehouseRestorePoint extends FabricWorkspaceGenericViewer {
 		definition: iFabricApiWarehouseRestorePoint,
 		parent: FabricWorkspaceTreeItem
 	) {
-		super(definition.displayName, parent, definition.id, "WarehouseRestorePoint");
+		super(definition.displayName, parent, definition.id, "WarehouseRestorePoint", true);
 
 		this.id = parent.id + "/" + definition.id;
 		this.itemDefinition = definition;

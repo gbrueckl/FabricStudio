@@ -5,6 +5,7 @@ import { FabricWorkspaceTreeItem } from './FabricWorkspaceTreeItem';
 import { iFabricApiLakehouseTable } from '../../../fabric/_types';
 import { FabricWorkspace } from './FabricWorkspace';
 import { FabricApiService } from '../../../fabric/FabricApiService';
+import type { FabricItem } from './FabricItem';
 
 // https://vshaxe.github.io/vscode-extern/vscode/TreeItem.html
 export class FabricLakehouseTable extends FabricWorkspaceTreeItem {
@@ -108,9 +109,9 @@ export class FabricLakehouseTable extends FabricWorkspaceTreeItem {
 		}
 		*/
 
-		const lakehouse = this.getParentByType("Lakehouse");
+		const lakehouse = this.getParentByType<FabricItem>("Lakehouse");
 
-		const endpoint = lakehouse.apiPath + "/jobs/instances?jobType=TableMaintenance";
+		const endpoint = Helper.joinPath(lakehouse.itemApiPath, "jobs/TableMaintenance/instances");
 		const body = {
 			"executionData": {
 				"tableName": this.itemName,

@@ -117,6 +117,9 @@ export class FabricGUIDHoverProvider implements vscode.HoverProvider {
 	}
 
 	public static async cacheFabricObjectName(guid: string, definition: iFabricItemDetails): Promise<void> {
+		if (!guid) {
+			return;
+		}
 		this._sessionCache.set(guid, definition);
 		await ThisExtension.setGlobalState(`fabricObjectName_${guid.toLowerCase()}`, definition);
 	}

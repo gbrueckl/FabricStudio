@@ -40,7 +40,7 @@ export class FabricWorkspaceSettings extends FabricWorkspaceGenericFolder {
                 children.push(await this.getChildItemLivySessions(this, "spark/livySessions"));
 				children.push(new FabricCustomSparkPools(this));
                 children.push(new FabricWorkspaceGenericViewer("Spark Settings", this, "spark/settings", "GenericViewer", true));
-                children.push(new FabricWorkspaceGenericViewer("OneLake Settings", this, "onelake/settings", "GenericViewer", true));
+                children.push(new FabricWorkspaceGenericViewer("OneLake Settings", this, "onelake/settings", "GenericViewer", false));
                 children.push(new FabricWorkspaceGenericViewer("SQL Pools Configuration", this, "warehouses/sqlPoolsConfiguration", "GenericViewer", true));
 
                 return children;

@@ -16,6 +16,9 @@ tslint.json
 .markdownlint.json
 utils/**
 AGENT.md
+AGENTS.md
+BACKLOG.md
+.clfbox.toml
 instructions/**
 images/**
 .*/**

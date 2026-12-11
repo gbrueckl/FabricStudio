@@ -42,6 +42,8 @@ The extension supports the following VSCode settings:
 |-------|-----------|-------------|
 |`fabricstudio.tenantId`|(Optional) The tenant ID of the remote tenant that you want to connect to.|A GUID, `abcd1234-1234-5678-9abcd-9d1963e4b9f5`|
 |`fabricstudio.clientId`|(Optional) A custom ClientID/Application of an AAD application to use when connecting to Fabric.|A GUID, `99887766-1234-5678-9abcd-e4b9f59d1963`|
+|`fabricStudio.authenticationMode`|(Optional) Whether to sign in with your user account (`User`, default) or with a service principal (`ServicePrincipal`). See [Service Principal Authentication](#service-principal-authentication).|`User` or `ServicePrincipal`|
+|`fabricStudio.servicePrincipalClientId`|(Optional) The client ID (application ID) of the service principal to use if `fabricStudio.authenticationMode` is `ServicePrincipal`.|A GUID, `11223344-1234-5678-9abcd-e4b9f59d1963`|
 |`fabric.workspaceFilter`|(Optional) A regex to filter workspaces by name. Only workspaces matching this regex will be shown in the Fabric Workspaces view.|`Project A\|Sales` to see only workspaces that have "Project A" or (\|) "Sales" in the name|
 |`fabric.connectionFilter`|(Optional) A regex to filter connections. Only connections where the definition is matching this regex will be shown in the Fabric Studio Connections view.|```(\\.database\\.windows\\.net\|\\.dfs\\.core\\.windows\\.net)``` to see only connections to Azure SQL databases and ADLS Gen2 accounts|
 |`fabric.capacityFilter`|(Optional) A regex to filter capacities. Only capacities where the definition is matching this regex will be shown in the Fabric Studio Capacities view.|```(F2\|West Europe)``` to see only capacities with SKU `F2` or are located in `West Europe`|
@@ -236,6 +238,21 @@ Fabric Studio adds a new Hover Provider to VSCode so whenever you hover over a G
 
 ![Fabric Studio Hover Provider](./images/HoverProvider.png?raw=true "Fabric Studio Hover Provider")
 
+## Service Principal Authentication
+Instead of your user account, Fabric Studio can also connect to Fabric using a service principal (client ID + client secret):
+
+1. Set `fabricStudio.tenantId` to the tenant of the service principal
+2. Set `fabricStudio.servicePrincipalClientId` to the client ID (application ID) of the service principal
+3. Set `fabricStudio.authenticationMode` to `ServicePrincipal`
+
+On the next sign-in, Fabric Studio asks for the client secret. The secret is stored encrypted in VS Code's secret storage (it is never written to your settings). To change or remove it, run the command `FabricStudio: Sign out Service Principal` or sign out via the Accounts menu of VS Code.
+
+Please note:
+- A Fabric administrator has to enable the tenant setting *Service principals can use Fabric APIs* and the service principal needs access to the workspaces/items you want to work with
+- Not all Fabric APIs support service principals - those return an error like `PrincipalTypeNotSupported`
+- Service principal authentication is only supported in VS Code Desktop, not in VS Code for the Web (vscode.dev)
+- Certificate-based authentication is not supported (yet)
+
 # FAQ
 
 **Q: I have so many workspaces and its hard to find the one I need, what can I do?**
@@ -246,9 +263,37 @@ Fabric Studio adds a new Hover Provider to VSCode so whenever you hover over a G
 
 **A:** Yes! The only thing you need to do is to specify the TenantID of the remote tenant in the setting `fabricStudio.tenantId`. I would recommend to create a separate VSCode workspace in this scenario and change the setting there.
 
+**Q: Can I use a service principal instead of my user account?**
+
+**A:** Yes, in VS Code Desktop. Set `fabricStudio.tenantId` to the tenant of the service principal, `fabricStudio.servicePrincipalClientId` to its client ID and `fabricStudio.authenticationMode` to `ServicePrincipal`. On the next sign-in you will be asked for the client secret, which is stored encrypted in VS Code's secret storage. To change or remove the secret, run `FabricStudio: Sign out Service Principal`. Please also check the prerequisites and limitations in [Service Principal Authentication](#service-principal-authentication).
+
+**Q: My service principal gets errors like `PrincipalTypeNotSupported`, `Unauthorized` or `Forbidden`, what is wrong?**
+
+**A:** Please check that a Fabric administrator enabled the tenant setting *Service principals can use Fabric APIs* (and that the service principal is part of the allowed security group, if one is configured) and that the service principal has a role in the workspace you want to access. `PrincipalTypeNotSupported` means that this particular Fabric API only supports user identities - this cannot be fixed in Fabric Studio, please use your user account for these operations.
+
+**Q: How do I switch between my user account and a service principal?**
+
+**A:** Change the setting `fabricStudio.authenticationMode` to `User` or `ServicePrincipal`. Fabric Studio reconnects automatically with the new identity, the same happens if you change `fabricStudio.servicePrincipalClientId` or (in `ServicePrincipal` mode) `fabricStudio.tenantId`. If you change `fabricStudio.tenantId` while using your user account, please reload VSCode (`Developer: Reload Window`).
+
+**Q: How do I sign out or sign in with a different user account?**
+
+**A:** Click on `Fabric Studio: <your account>` in the status bar or run the command `FabricStudio: Change User` - this lets you pick a different account. You can also sign out via the Accounts menu (the person icon in the lower left corner of VSCode).
+
+**Q: I am behind a corporate proxy and the requests fail, what can I do?**
+
+**A:** Fabric Studio uses the proxy settings of VSCode: if `http.proxySupport` is set to `on`, the proxy configured in `http.proxy` (or the environment variables `HTTPS_PROXY`/`HTTP_PROXY`) is used. If your proxy uses its own certificates, you might also need to set `http.proxyStrictSSL` to `false`. Please note that this only applies to VSCode Desktop - in VSCode for the Web, the browser handles the proxy.
+
 **Q: I tried to run a command from the context menue but the dropdown that appears does not contain the values I want to use. What can I do?**
 
 **A:** Unfortunately VSCode is quite limited in the way how users can enter data (e.g. a dropdown box) and we simply display the last 10 items that the user selected or expanded. So if you e.g. want to assign a workspace to a Capacity but the list is empty (or your Capacity does not show up), please navigate the the target item in the tree view and select it once. It then should show up in the drop-down. Most of those action can also be done by using drag-and-drop - see [Drag & Drop](#drag--drop-capabilites)
+
+**Q: I created or changed an item (e.g. in the Fabric portal) but it does not show up in the Workspace Browser, why?**
+
+**A:** Fabric Studio caches the results of the Fabric APIs. Use the Refresh-icon at the top of the treeview to reload it. For items opened via the [Custom FileSystemProvider](#custom-filesystemprovider), use `Reload from Fabric` from the context menu.
+
+**Q: If I edit an item definition, are my changes saved directly in Fabric?**
+
+**A:** No. When working with the [Custom FileSystemProvider](#custom-filesystemprovider), saved files are only cached locally in memory and marked as modified (`M` badge). They are only sent to Fabric when you right-click the item folder and select `Publish to Fabric`; `Reload from Fabric` discards your local changes. As the changes live in memory only, they are lost when VSCode is closed - so publish them, or copy the files to a local folder first. JSON documents opened from the Workspace Browser (e.g. Spark Settings or a shortcut definition) are different: saving them asks whether you want to push your changes to the Fabric Service right away. Read-only documents cannot be saved at all.
 
 **Q: Something went wrong or the extension is stuck, what can I do?**
 

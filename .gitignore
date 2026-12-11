@@ -18,3 +18,9 @@ utils/Swagger/definition/
 utils/Swagger/FabricRESTAPI.zip
 
 .clfbox.toml
+
+# end-to-end tests: VS Code download and service principal credentials
+.vscode-test/
+# keep the samples (*.example), ignore everything else
+.secrets/*
+!.secrets/*.example

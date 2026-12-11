@@ -7,12 +7,19 @@ import { iGenericApiCallConfig, iGenericApiError, iGenericApiResponse } from '@u
 import { ThisExtension } from '../ThisExtension';
 import { FabricApiItemFormat, FabricApiItemType, iFabricApiItem, iFabricApiItemDefinition, iFabricApiItemPart, iFabricApiWorkspace, iFabricErrorResponse, iFabricListResponse, iFabricPollingResponse } from './_types';
 
-import { FabricConfiguration } from '../vscode/configuration/FabricConfiguration';
+import { FabricConfiguration, SERVICE_PRINCIPAL_AUTH_PROVIDER_ID } from '../vscode/configuration/FabricConfiguration';
+import { FabricServicePrincipalAuthenticationProvider } from '../vscode/authentication/FabricServicePrincipalAuthenticationProvider';
 import { FabricLogger } from '@utils/FabricLogger';
 
 export abstract class FabricApiService {
 	private static _initializationPromise: Promise<boolean> | undefined;
 	private static _getCache: Map<string, Promise<iGenericApiResponse<any, iGenericApiError>>> = new Map();
+
+	// errors caused by the state of the environment (not by the request itself) are shown to the user as popup
+	// the same message is shown at most once per POPUP_ERROR_THROTTLE_MS as many requests (e.g. tree items) can fail at the same time
+	private static readonly POPUP_ERROR_CODES: Set<string> = new Set(["CapacityNotActive"]);
+	private static readonly POPUP_ERROR_THROTTLE_MS: number = 60000;
+	private static _lastErrorPopups: Map<string, number> = new Map();
 
 	protected static _apiBaseUrl: string;
 	protected static _browserBaseUrl: string;
@@ -103,6 +110,11 @@ export abstract class FabricApiService {
 
 		this.Logger.logDebug("Getting new session from provider '" + this._authenticationProvider + "' ...");
 		try {
+			if (this._authenticationProvider == SERVICE_PRINCIPAL_AUTH_PROVIDER_ID) {
+				// our own provider is called directly - going through vscode.authentication.getSession()
+				// would make VS Code ask the user to allow Fabric Studio to use its own provider
+				return await FabricServicePrincipalAuthenticationProvider.instance.getOrCreateSession(scopes);
+			}
 			const session = await vscode.authentication.getSession(this._authenticationProvider, scopes, { createIfNone: true, clearSessionPreference: clearSession });
 			this.Logger.logDebug("Successfully retrieved session from provider '" + this._authenticationProvider + "' ...");
 			return session;
@@ -368,6 +380,8 @@ export abstract class FabricApiService {
 						error = JSON.parse(resultText) as iGenericApiError;;
 					}
 				}
+
+				this.showErrorPopupIfRequired(error);
 
 				if (error && "errorCode" in error && "TokenExpired" == error.errorCode) {
 					this.Logger.logError("Token expired - retrieving a new token from VS Code!");
@@ -713,6 +727,22 @@ export abstract class FabricApiService {
 		});
 
 		return ret;
+	}
+
+	private static showErrorPopupIfRequired(error: iGenericApiError | undefined): void {
+		if (!error?.errorCode || !this.POPUP_ERROR_CODES.has(error.errorCode)) {
+			return;
+		}
+
+		const message = error.message ?? error.errorCode;
+		const now = Date.now();
+		const lastShown = this._lastErrorPopups.get(message);
+		if (lastShown && now - lastShown < this.POPUP_ERROR_THROTTLE_MS) {
+			return;
+		}
+		this._lastErrorPopups.set(message, now);
+
+		this.Logger.logError(message, true);
 	}
 
 	protected static async logResponse(response: Response, resultText: string): Promise<void> {

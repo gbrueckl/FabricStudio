@@ -15,6 +15,21 @@ To start developing Fabric Studio on your own, you simply have to follow the ste
 6. To run the extension in debug mode (for using break-points, etc.), press `F5`
 7. To generate the `.vsix`, switch to the terminal and run `vsce package`
 
+# End-to-End Tests
+The end-to-end tests in `test/e2e/` run inside a real VS Code instance and call the Fabric REST APIs using a service principal.
+
+1. Create a service principal (Entra ID app registration with a client secret)
+2. Enable the Fabric tenant setting *Service principals can call Fabric public APIs* for it
+3. Add the service principal as Admin or Contributor to a dedicated test workspace that is assigned to a running capacity
+4. Copy `.secrets/tests.env.example` to `.secrets/tests.env` and fill in the values - everything in `.secrets/` except the `*.example` samples is git-ignored, and the whole folder is excluded from the `.vsix`
+5. Run `npm run test:e2e` (on Linux without a display: `xvfb-run -a npm run test:e2e`)
+
+Without `.secrets/tests.env`, only the tests that do not need Fabric access are run. The tests create and delete lakehouses (names starting with `fs_e2e_`) in the test workspace.
+
+How it works:
+- `test/e2e/runTests.js` starts VS Code with a temporary profile that uses `"fabricStudio.authenticationMode": "ServicePrincipal"` and passes the client secret via the environment variable `FABRICSTUDIO_SP_CLIENT_SECRET`. The extension only reads this variable in development/test mode - installed extensions never do.
+- in test mode, `activate()` returns some internals (`ThisExtension`, `FabricApiService`, ...) so the tests can work with the real tree items
+
 # VSCode Extension Development Details
 Please refer to the [official docs and samples](https://github.com/microsoft/vscode-extension-samples#prerequisites)
 

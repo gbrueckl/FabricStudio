@@ -24,6 +24,10 @@ export class FabricWorkspaceGenericViewer extends FabricWorkspaceTreeItem {
 
 		this._customApiUrlPart = apiUrlPart;
 		this._canUpdate = canUpdate;
+		if (!canUpdate) {
+			// without an onSaveAction the temp file is read-only - avoids PATCH calls to endpoints that do not support it
+			this.onSaveAction = undefined;
+		}
 
 		// the workspaceId is not unique for logical folders hence we make it unique
 		//this.id = this.workspaceId + "/" + parent.itemId + "/" + this.itemType.toString();

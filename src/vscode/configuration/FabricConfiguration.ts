@@ -10,6 +10,10 @@ $x = Invoke-WebRequest -method POST -uri 'https://api.powerbi.com/powerbi/global
 Write-host $x
 */
 
+export const SERVICE_PRINCIPAL_AUTH_PROVIDER_ID = "fabricstudio-serviceprincipal";
+
+export type FabricAuthenticationMode = "User" | "ServicePrincipal";
+
 interface iCloudConfig {
 	friendlyName: string;
 	authenticationEndpoint: string;
@@ -29,7 +33,7 @@ const CLOUD_CONFIGS: { [key: string]: iCloudConfig } = {
 	"GlobalCloud": {
 		"friendlyName": "Public Azure Cloud",
 		"authenticationProvider": "microsoft",
-		"authenticationEndpoint": undefined,
+		"authenticationEndpoint": "https://login.microsoftonline.com/common",
 		"apiEndpoint": "https://api.fabric.microsoft.com",
 		"resourceId": "https://api.fabric.microsoft.com",
 		"portalUrl": "https://app.fabric.microsoft.com",
@@ -203,6 +207,10 @@ export abstract class FabricConfiguration {
 	static get clientId(): string { return this.getValue("clientId"); }
 	static set clientId(value: string) { this.setValue("clientId", value); }
 
+	static get authenticationMode(): FabricAuthenticationMode { return this.getValue<FabricAuthenticationMode>("authenticationMode") ?? "User"; }
+
+	static get servicePrincipalClientId(): string { return this.getValue("servicePrincipalClientId"); }
+
 	static get showProWorkspaces(): string { return this.getValue("showProWorkspaces"); }
 	static set showProWorkspaces(value: string) { this.setValue("showProWorkspaces", value); }
 
@@ -312,9 +320,20 @@ export abstract class FabricConfiguration {
 		return CLOUD_CONFIGS[this.cloud].portalUrl;
 	}
 
-	static get authenticationProvider(): string { return CLOUD_CONFIGS[this.cloud].authenticationProvider; }
+	static get authenticationProvider(): string {
+		if (this.authenticationMode == "ServicePrincipal") {
+			return SERVICE_PRINCIPAL_AUTH_PROVIDER_ID;
+		}
+		return CLOUD_CONFIGS[this.cloud].authenticationProvider;
+	}
 
 	static get authenticationEndpoint(): string { return CLOUD_CONFIGS[this.cloud].authenticationEndpoint; }
+
+	// the configured endpoints use the 'common' authority - for a specific (e.g. remote) tenant it has to be replaced by the tenant ID
+	// e.g. https://login.microsoftonline.com/<tenantId>
+	static getAuthenticationEndpointForTenant(tenantId: string): string {
+		return this.authenticationEndpoint.replace(/\/common\/?$/i, `/${encodeURIComponent(tenantId)}`);
+	}
 
 	static get resourceId(): string {
 		return CLOUD_CONFIGS[this.cloud].resourceId;
