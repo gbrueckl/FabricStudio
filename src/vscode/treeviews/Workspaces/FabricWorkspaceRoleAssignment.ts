@@ -13,7 +13,7 @@ export class FabricWorkspaceRoleAssignment extends FabricWorkspaceGenericViewer 
 		definition: iFabricApiWorkspaceRoleAssignment,
 		parent: FabricWorkspaceTreeItem
 	) {
-		super(definition.principal.displayName, parent, undefined, "WorkspaceRoleAssignment");
+		super(definition.principal.displayName, parent, undefined, "WorkspaceRoleAssignment", true);
 
 		this.id = parent.id + "/" + definition.id;
 		this.itemId = definition.id;

@@ -33,7 +33,7 @@ export class FabricSparkJob extends FabricItem {
 	static async runSparkJob(sparkJob: FabricItem): Promise<void> {
 		// https://learn.microsoft.com/en-us/rest/api/fabric/sparkjobdefinition/background-jobs/run-on-demand-spark-job-definition?tabs=HTTP
 
-		const endpoint = sparkJob.apiPath + "jobs/instances?jobType=sparkjob";
+		const endpoint = Helper.joinPath(sparkJob.itemApiPath, "jobs/sparkjob/instances");
 
 		const body = {
 			"executionData": {}

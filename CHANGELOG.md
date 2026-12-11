@@ -1,5 +1,10 @@
 # Change Log
 
+**v2.30.3**:
+- added a popup if a request fails because the capacity of the workspace is not active (`CapacityNotActive`) - the same message is shown at most once per minute
+- fixed viewers whose API does not support updates (`OneLake Settings` of a workspace, `Published Settings`, `Staging Libraries` and `Published Libraries` of an environment) trying to publish changes via `PATCH` on save - they are now read-only
+- updated running notebooks, pipelines, Spark job definitions and lakehouse table maintenance to the current job API URL format (`jobs/{jobType}/instances` instead of `jobs/instances?jobType={jobType}`)
+
 **v2.30.2**:
 - fixed saving an existing shortcut definition failing with `The requested resource could not be found` - changes are now published via the [Create Shortcut API](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut) using `shortcutConflictPolicy=CreateOrOverwrite` ([#105](https://github.com/gbrueckl/FabricStudio/issues/105))
 

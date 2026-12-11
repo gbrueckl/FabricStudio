@@ -14,6 +14,12 @@ export abstract class FabricApiService {
 	private static _initializationPromise: Promise<boolean> | undefined;
 	private static _getCache: Map<string, Promise<iGenericApiResponse<any, iGenericApiError>>> = new Map();
 
+	// errors caused by the state of the environment (not by the request itself) are shown to the user as popup
+	// the same message is shown at most once per POPUP_ERROR_THROTTLE_MS as many requests (e.g. tree items) can fail at the same time
+	private static readonly POPUP_ERROR_CODES: Set<string> = new Set(["CapacityNotActive"]);
+	private static readonly POPUP_ERROR_THROTTLE_MS: number = 60000;
+	private static _lastErrorPopups: Map<string, number> = new Map();
+
 	protected static _apiBaseUrl: string;
 	protected static _browserBaseUrl: string;
 	protected static _tenantId: string;
@@ -369,6 +375,8 @@ export abstract class FabricApiService {
 					}
 				}
 
+				this.showErrorPopupIfRequired(error);
+
 				if (error && "errorCode" in error && "TokenExpired" == error.errorCode) {
 					this.Logger.logError("Token expired - retrieving a new token from VS Code!");
 					headers = await this.getHeaders();
@@ -713,6 +721,22 @@ export abstract class FabricApiService {
 		});
 
 		return ret;
+	}
+
+	private static showErrorPopupIfRequired(error: iGenericApiError | undefined): void {
+		if (!error?.errorCode || !this.POPUP_ERROR_CODES.has(error.errorCode)) {
+			return;
+		}
+
+		const message = error.message ?? error.errorCode;
+		const now = Date.now();
+		const lastShown = this._lastErrorPopups.get(message);
+		if (lastShown && now - lastShown < this.POPUP_ERROR_THROTTLE_MS) {
+			return;
+		}
+		this._lastErrorPopups.set(message, now);
+
+		this.Logger.logError(message, true);
 	}
 
 	protected static async logResponse(response: Response, resultText: string): Promise<void> {
