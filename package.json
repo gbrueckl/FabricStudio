@@ -2,7 +2,7 @@
 	"name": "fabricstudio",
 	"displayName": "Fabric Studio",
 	"description": "Manage and develop Microsoft Fabric from VSCode. For admins and developers!",
-	"version": "2.30.3",
+	"version": "2.31.0",
 	"publisher": "GerhardBrueckl",
 	"icon": "resources/fabric_studio_extension.png",
 	"author": {
@@ -406,6 +406,24 @@
 						"markdownDescription": "(Optional) A custom ClientID/AAD Application to use when interacting with Fabric REST APIs.",
 						"default": null
 					},
+					"fabricStudio.authenticationMode": {
+						"type": "string",
+						"enum": [
+							"User",
+							"ServicePrincipal"
+						],
+						"enumDescriptions": [
+							"Sign in with your user account using VS Code's Microsoft authentication.",
+							"Sign in with a service principal (client ID and client secret). Requires `#fabricStudio.tenantId#` and `#fabricStudio.servicePrincipalClientId#`. Not supported in VS Code for the Web."
+						],
+						"default": "User",
+						"markdownDescription": "How to authenticate against the Fabric REST APIs. For `ServicePrincipal`, the client secret is requested on first use and stored in VS Code's secret storage. Use the command `FabricStudio: Sign out Service Principal` to remove it."
+					},
+					"fabricStudio.servicePrincipalClientId": {
+						"type": "string",
+						"markdownDescription": "The client ID (application ID) of the service principal to use if `#fabricStudio.authenticationMode#` is set to `ServicePrincipal`. `#fabricStudio.tenantId#` must be set as well.",
+						"default": null
+					},
 					"fabricStudio.cloud": {
 						"type": "string",
 						"enum": [
@@ -664,6 +682,11 @@
 				"category": "FabricStudio",
 				"command": "FabricStudio.changeUser",
 				"title": "Change User"
+			},
+			{
+				"category": "FabricStudio",
+				"command": "FabricStudio.signOutServicePrincipal",
+				"title": "Sign out Service Principal"
 			},
 			{
 				"category": "FabricStudio",

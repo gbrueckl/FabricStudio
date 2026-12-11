@@ -137,7 +137,9 @@ export abstract class ThisExtension {
 
 	static updateStatusBarLeft(): void {
 		const tenantInfo = FabricApiService.TenantId && FabricApiService.TenantId != FabricApiService.SessionUserTenantId ? `Tenant: ${FabricApiService.TenantId}` : "";
-		this.StatusBarLeft.text = `Fabric Studio: ${FabricApiService.SessionUserEmail}${tenantInfo ? " (GUEST)" : ""}`;
+		// service principals do not have an email address
+		const identity = FabricConfiguration.authenticationMode == "ServicePrincipal" ? FabricApiService.SessionUser : FabricApiService.SessionUserEmail;
+		this.StatusBarLeft.text = `Fabric Studio: ${identity}${tenantInfo ? " (GUEST)" : ""}`;
 		this.StatusBarLeft.tooltip = tenantInfo ? `${tenantInfo}` : undefined;
 	}
 

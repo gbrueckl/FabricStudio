@@ -42,6 +42,8 @@ The extension supports the following VSCode settings:
 |-------|-----------|-------------|
 |`fabricstudio.tenantId`|(Optional) The tenant ID of the remote tenant that you want to connect to.|A GUID, `abcd1234-1234-5678-9abcd-9d1963e4b9f5`|
 |`fabricstudio.clientId`|(Optional) A custom ClientID/Application of an AAD application to use when connecting to Fabric.|A GUID, `99887766-1234-5678-9abcd-e4b9f59d1963`|
+|`fabricStudio.authenticationMode`|(Optional) Whether to sign in with your user account (`User`, default) or with a service principal (`ServicePrincipal`). See [Service Principal Authentication](#service-principal-authentication).|`User` or `ServicePrincipal`|
+|`fabricStudio.servicePrincipalClientId`|(Optional) The client ID (application ID) of the service principal to use if `fabricStudio.authenticationMode` is `ServicePrincipal`.|A GUID, `11223344-1234-5678-9abcd-e4b9f59d1963`|
 |`fabric.workspaceFilter`|(Optional) A regex to filter workspaces by name. Only workspaces matching this regex will be shown in the Fabric Workspaces view.|`Project A\|Sales` to see only workspaces that have "Project A" or (\|) "Sales" in the name|
 |`fabric.connectionFilter`|(Optional) A regex to filter connections. Only connections where the definition is matching this regex will be shown in the Fabric Studio Connections view.|```(\\.database\\.windows\\.net\|\\.dfs\\.core\\.windows\\.net)``` to see only connections to Azure SQL databases and ADLS Gen2 accounts|
 |`fabric.capacityFilter`|(Optional) A regex to filter capacities. Only capacities where the definition is matching this regex will be shown in the Fabric Studio Capacities view.|```(F2\|West Europe)``` to see only capacities with SKU `F2` or are located in `West Europe`|
@@ -235,6 +237,21 @@ The following matrix reflects the currently implemented source and target combin
 Fabric Studio adds a new Hover Provider to VSCode so whenever you hover over a GUID in any editor (e.g. a JSON file), we will check if the GUID belongs to a Fabric Item that we have previously loaded. If yes, we show the name, type and workspace of the item so you do not have to look it up yourself!
 
 ![Fabric Studio Hover Provider](./images/HoverProvider.png?raw=true "Fabric Studio Hover Provider")
+
+## Service Principal Authentication
+Instead of your user account, Fabric Studio can also connect to Fabric using a service principal (client ID + client secret):
+
+1. Set `fabricStudio.tenantId` to the tenant of the service principal
+2. Set `fabricStudio.servicePrincipalClientId` to the client ID (application ID) of the service principal
+3. Set `fabricStudio.authenticationMode` to `ServicePrincipal`
+
+On the next sign-in, Fabric Studio asks for the client secret. The secret is stored encrypted in VS Code's secret storage (it is never written to your settings). To change or remove it, run the command `FabricStudio: Sign out Service Principal` or sign out via the Accounts menu of VS Code.
+
+Please note:
+- A Fabric administrator has to enable the tenant setting *Service principals can use Fabric APIs* and the service principal needs access to the workspaces/items you want to work with
+- Not all Fabric APIs support service principals - those return an error like `PrincipalTypeNotSupported`
+- Service principal authentication is only supported in VS Code Desktop, not in VS Code for the Web (vscode.dev)
+- Certificate-based authentication is not supported (yet)
 
 # FAQ
 

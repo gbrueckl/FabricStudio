@@ -35,6 +35,7 @@ import { FabricCapacitiesTreeProvider } from './vscode/treeviews/Capacities/Fabr
 import { FabricCapacityTreeItem } from './vscode/treeviews/Capacities/FabricCapacityTreeItem';
 import { FabricSqlEndpoint } from './vscode/treeviews/Workspaces/FabricSqlEndpoint';
 import { FabricApiService } from './fabric/FabricApiService';
+import { FabricConfiguration } from './vscode/configuration/FabricConfiguration';
 import { FabricFSHelper } from './vscode/filesystemProvider/FabricFSHelper';
 import { FabricAdminTreeProvider } from './vscode/treeviews/Admin/FabricAdminTreeProvider';
 import { FabricAdminTreeItem } from './vscode/treeviews/Admin/FabricAdminTreeItem';
@@ -64,6 +65,7 @@ import { FabricStudioDescribeApiOperationTool } from './vscode/languageModelTool
 import { FabricStudioDeleteApiElementsTool } from './vscode/languageModelTools/FabricStudioDeleteApiElementsTool';
 import { FabricStudioRunLakehouseSqlQueryTool } from './vscode/languageModelTools/FabricStudioRunLakehouseSqlQueryTool';
 import { FabricApiSpecificationUpdater } from './vscode/apiSpecs/FabricApiSpecificationUpdater';
+import { FabricServicePrincipalAuthenticationProvider } from './vscode/authentication/FabricServicePrincipalAuthenticationProvider';
 
 export async function activate(context: vscode.ExtensionContext) {
 	await ThisExtension.initializeLogger(context);
@@ -83,6 +85,26 @@ export async function activate(context: vscode.ExtensionContext) {
 
 	// some of the following code needs the context before the initialization already
 	ThisExtension.extensionContext = context;
+
+	// must be registered before the first API call as it might be used to sign in
+	const servicePrincipalAuthProvider = FabricServicePrincipalAuthenticationProvider.register(context);
+	context.subscriptions.push(
+		vscode.commands.registerCommand('FabricStudio.signOutServicePrincipal', async () => {
+			await servicePrincipalAuthProvider.signOut();
+			vscode.window.showInformationMessage("Fabric Studio: Service principal signed out - the client secret will be requested again on the next sign-in.");
+		}),
+		vscode.workspace.onDidChangeConfiguration(async (event) => {
+			const servicePrincipalChanged = event.affectsConfiguration("fabricStudio.servicePrincipalClientId")
+				|| (event.affectsConfiguration("fabricStudio.tenantId") && FabricConfiguration.authenticationMode == "ServicePrincipal");
+			if (event.affectsConfiguration("fabricStudio.authenticationMode") || servicePrincipalChanged) {
+				servicePrincipalAuthProvider.clearSessions();
+				ThisExtension.Logger.logInfo(`Authentication settings changed - reconnecting using '${FabricConfiguration.authenticationMode}' authentication ...`);
+				if (await FabricApiService.initialize(false)) {
+					ThisExtension.refreshUI();
+				}
+			}
+		})
+	);
 
 	ThisExtension.StatusBarRight = vscode.window.createStatusBarItem("fabricstudio.right", vscode.StatusBarAlignment.Right);
 	// Core.StatusBarRight.show();

@@ -1,5 +1,11 @@
 # Change Log
 
+**v2.31.0**:
+- added support for service principal authentication (client ID + client secret) - see [Service Principal Authentication](README.md#service-principal-authentication)
+  - set `fabricStudio.authenticationMode` to `ServicePrincipal` and configure `fabricStudio.tenantId` and `fabricStudio.servicePrincipalClientId`
+  - the client secret is requested on first sign-in and stored in VS Code's secret storage - use `FabricStudio: Sign out Service Principal` to remove it
+  - only supported in VS Code Desktop
+
 **v2.30.3**:
 - added a popup if a request fails because the capacity of the workspace is not active (`CapacityNotActive`) - the same message is shown at most once per minute
 - fixed viewers whose API does not support updates (`OneLake Settings` of a workspace, `Published Settings`, `Staging Libraries` and `Published Libraries` of an environment) trying to publish changes via `PATCH` on save - they are now read-only
