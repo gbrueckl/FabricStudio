@@ -1,5 +1,8 @@
 # Change Log
 
+**v2.30.2**:
+- fixed saving an existing shortcut definition failing with `The requested resource could not be found` - changes are now published via the [Create Shortcut API](https://learn.microsoft.com/en-us/rest/api/fabric/core/onelake-shortcuts/create-shortcut) using `shortcutConflictPolicy=CreateOrOverwrite` ([#105](https://github.com/gbrueckl/FabricStudio/issues/105))
+
 **v2.30.1**:
 - fixed autocomplete of relative paths (`./`) in API notebooks not using the `API_PATH` of the notebook if the notebook was opened from disk or saved
 
