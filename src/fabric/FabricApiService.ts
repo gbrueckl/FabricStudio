@@ -7,7 +7,8 @@ import { iGenericApiCallConfig, iGenericApiError, iGenericApiResponse } from '@u
 import { ThisExtension } from '../ThisExtension';
 import { FabricApiItemFormat, FabricApiItemType, iFabricApiItem, iFabricApiItemDefinition, iFabricApiItemPart, iFabricApiWorkspace, iFabricErrorResponse, iFabricListResponse, iFabricPollingResponse } from './_types';
 
-import { FabricConfiguration } from '../vscode/configuration/FabricConfiguration';
+import { FabricConfiguration, SERVICE_PRINCIPAL_AUTH_PROVIDER_ID } from '../vscode/configuration/FabricConfiguration';
+import { FabricServicePrincipalAuthenticationProvider } from '../vscode/authentication/FabricServicePrincipalAuthenticationProvider';
 import { FabricLogger } from '@utils/FabricLogger';
 
 export abstract class FabricApiService {
@@ -109,6 +110,11 @@ export abstract class FabricApiService {
 
 		this.Logger.logDebug("Getting new session from provider '" + this._authenticationProvider + "' ...");
 		try {
+			if (this._authenticationProvider == SERVICE_PRINCIPAL_AUTH_PROVIDER_ID) {
+				// our own provider is called directly - going through vscode.authentication.getSession()
+				// would make VS Code ask the user to allow Fabric Studio to use its own provider
+				return await FabricServicePrincipalAuthenticationProvider.instance.getOrCreateSession(scopes);
+			}
 			const session = await vscode.authentication.getSession(this._authenticationProvider, scopes, { createIfNone: true, clearSessionPreference: clearSession });
 			this.Logger.logDebug("Successfully retrieved session from provider '" + this._authenticationProvider + "' ...");
 			return session;

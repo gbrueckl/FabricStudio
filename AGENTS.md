@@ -15,7 +15,7 @@ npm run package                    # same, production mode (minified) - what CI 
 npm run lint                       # eslint src --ext ts
 ```
 
-There is no automated test suite (`npm run test` wires up `@vscode/test-web` but no test files exist in this repo). Verification is: type-check clean, both webpack targets compile clean, and manual exercise of the changed command/flow in a real install.
+There is a small end-to-end test suite in `test/e2e/` (plain JS + mocha, runs in a real VS Code instance): `xvfb-run -a npm run test:e2e` (drop `xvfb-run -a` if a display is available). Tests that need Fabric access are skipped unless `.secrets/tests.env` (service principal + test workspace, see `.secrets/tests.env.example` and CONTRIBUTING.md) exists - never print or commit its content. Verification is: type-check clean, both webpack targets compile clean, e2e tests pass (add a test for the changed flow where feasible), and manual exercise of the changed command/flow in a real install. (`npm run test` still points at `@vscode/test-web` without any tests.)
 
 To install your build locally and actually exercise it (required before calling a change done - a clean compile does not prove the feature works):
 

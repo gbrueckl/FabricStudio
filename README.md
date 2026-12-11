@@ -263,9 +263,37 @@ Please note:
 
 **A:** Yes! The only thing you need to do is to specify the TenantID of the remote tenant in the setting `fabricStudio.tenantId`. I would recommend to create a separate VSCode workspace in this scenario and change the setting there.
 
+**Q: Can I use a service principal instead of my user account?**
+
+**A:** Yes, in VS Code Desktop. Set `fabricStudio.tenantId` to the tenant of the service principal, `fabricStudio.servicePrincipalClientId` to its client ID and `fabricStudio.authenticationMode` to `ServicePrincipal`. On the next sign-in you will be asked for the client secret, which is stored encrypted in VS Code's secret storage. To change or remove the secret, run `FabricStudio: Sign out Service Principal`. Please also check the prerequisites and limitations in [Service Principal Authentication](#service-principal-authentication).
+
+**Q: My service principal gets errors like `PrincipalTypeNotSupported`, `Unauthorized` or `Forbidden`, what is wrong?**
+
+**A:** Please check that a Fabric administrator enabled the tenant setting *Service principals can use Fabric APIs* (and that the service principal is part of the allowed security group, if one is configured) and that the service principal has a role in the workspace you want to access. `PrincipalTypeNotSupported` means that this particular Fabric API only supports user identities - this cannot be fixed in Fabric Studio, please use your user account for these operations.
+
+**Q: How do I switch between my user account and a service principal?**
+
+**A:** Change the setting `fabricStudio.authenticationMode` to `User` or `ServicePrincipal`. Fabric Studio reconnects automatically with the new identity, the same happens if you change `fabricStudio.servicePrincipalClientId` or (in `ServicePrincipal` mode) `fabricStudio.tenantId`. If you change `fabricStudio.tenantId` while using your user account, please reload VSCode (`Developer: Reload Window`).
+
+**Q: How do I sign out or sign in with a different user account?**
+
+**A:** Click on `Fabric Studio: <your account>` in the status bar or run the command `FabricStudio: Change User` - this lets you pick a different account. You can also sign out via the Accounts menu (the person icon in the lower left corner of VSCode).
+
+**Q: I am behind a corporate proxy and the requests fail, what can I do?**
+
+**A:** Fabric Studio uses the proxy settings of VSCode: if `http.proxySupport` is set to `on`, the proxy configured in `http.proxy` (or the environment variables `HTTPS_PROXY`/`HTTP_PROXY`) is used. If your proxy uses its own certificates, you might also need to set `http.proxyStrictSSL` to `false`. Please note that this only applies to VSCode Desktop - in VSCode for the Web, the browser handles the proxy.
+
 **Q: I tried to run a command from the context menue but the dropdown that appears does not contain the values I want to use. What can I do?**
 
 **A:** Unfortunately VSCode is quite limited in the way how users can enter data (e.g. a dropdown box) and we simply display the last 10 items that the user selected or expanded. So if you e.g. want to assign a workspace to a Capacity but the list is empty (or your Capacity does not show up), please navigate the the target item in the tree view and select it once. It then should show up in the drop-down. Most of those action can also be done by using drag-and-drop - see [Drag & Drop](#drag--drop-capabilites)
+
+**Q: I created or changed an item (e.g. in the Fabric portal) but it does not show up in the Workspace Browser, why?**
+
+**A:** Fabric Studio caches the results of the Fabric APIs. Use the Refresh-icon at the top of the treeview to reload it. For items opened via the [Custom FileSystemProvider](#custom-filesystemprovider), use `Reload from Fabric` from the context menu.
+
+**Q: If I edit an item definition, are my changes saved directly in Fabric?**
+
+**A:** No. When working with the [Custom FileSystemProvider](#custom-filesystemprovider), saved files are only cached locally in memory and marked as modified (`M` badge). They are only sent to Fabric when you right-click the item folder and select `Publish to Fabric`; `Reload from Fabric` discards your local changes. As the changes live in memory only, they are lost when VSCode is closed - so publish them, or copy the files to a local folder first. JSON documents opened from the Workspace Browser (e.g. Spark Settings or a shortcut definition) are different: saving them asks whether you want to push your changes to the Fabric Service right away. Read-only documents cannot be saved at all.
 
 **Q: Something went wrong or the extension is stuck, what can I do?**
 

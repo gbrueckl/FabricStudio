@@ -57,6 +57,12 @@
 	"main": "./dist/node/extension.js",
 	"browser": "./dist/web/extension.js",
 	"contributes": {
+		"authentication": [
+			{
+				"id": "fabricstudio-serviceprincipal",
+				"label": "Fabric Studio Service Principal"
+			}
+		],
 		"languageModelTools": [
 			{
 				"name": "fabricstudio_export_pbip",
@@ -1753,6 +1759,7 @@
 		"package": "webpack --mode production --devtool hidden-source-map",
 		"lint": "eslint src --ext ts",
 		"test": "vscode-test-web --extensionDevelopmentPath=. --extensionTestsPath=dist/web/extension.js",
+		"test:e2e": "npm run compile && node test/e2e/runTests.js",
 		"open-in-browser": "vscode-test-web --extensionDevelopmentPath=. .",
 		"update-api-specs": "ts-node utils/Swagger/update-api-specs.ts"
 	},
@@ -1764,6 +1771,7 @@
 		"@types/mocha": "^10.0.10",
 		"@types/node": "^12.20.55",
 		"@types/vscode": "^1.105.0",
+		"@vscode/test-electron": "^3.1.0",
 		"@vscode/test-web": "*",
 		"@vscode/vsce": "*",
 		"adm-zip": "^0.6.1",

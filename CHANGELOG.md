@@ -5,6 +5,7 @@
   - set `fabricStudio.authenticationMode` to `ServicePrincipal` and configure `fabricStudio.tenantId` and `fabricStudio.servicePrincipalClientId`
   - the client secret is requested on first sign-in and stored in VS Code's secret storage - use `FabricStudio: Sign out Service Principal` to remove it
   - only supported in VS Code Desktop
+- fixed an error when expanding a newly created lakehouse whose SQL endpoint is still being provisioned
 
 **v2.30.3**:
 - added a popup if a request fails because the capacity of the workspace is not active (`CapacityNotActive`) - the same message is shown at most once per minute

@@ -2,11 +2,14 @@ import * as vscode from 'vscode';
 
 import { ENVIRONMENT } from '@env/env';
 import { acquireServicePrincipalToken } from '@env/servicePrincipal';
+import { getEnvironmentVariable } from '@env/process';
 
 import { ThisExtension } from '../../ThisExtension';
 import { FabricConfiguration, SERVICE_PRINCIPAL_AUTH_PROVIDER_ID } from '../configuration/FabricConfiguration';
 
 const SECRET_KEY_PREFIX = "fabricStudio.servicePrincipalSecret";
+// only used if the extension runs in development or test mode (e.g. automated end-to-end tests)
+const SECRET_ENVIRONMENT_VARIABLE = "FABRICSTUDIO_SP_CLIENT_SECRET";
 // tokens are renewed some minutes before they expire so running requests do not fail
 const TOKEN_RENEWAL_BUFFER_MS = 5 * 60 * 1000;
 
@@ -31,7 +34,7 @@ export class FabricServicePrincipalAuthenticationProvider implements vscode.Auth
 	private _lastError: string | undefined;
 	private _disposables: vscode.Disposable[] = [];
 
-	private constructor(private readonly _secrets: vscode.SecretStorage) {
+	private constructor(private readonly _secrets: vscode.SecretStorage, private readonly _extensionMode: vscode.ExtensionMode) {
 		this._disposables.push(
 			vscode.authentication.registerAuthenticationProvider(
 				SERVICE_PRINCIPAL_AUTH_PROVIDER_ID,
@@ -45,7 +48,7 @@ export class FabricServicePrincipalAuthenticationProvider implements vscode.Auth
 
 	static register(context: vscode.ExtensionContext): FabricServicePrincipalAuthenticationProvider {
 		if (!this._instance) {
-			this._instance = new FabricServicePrincipalAuthenticationProvider(context.secrets);
+			this._instance = new FabricServicePrincipalAuthenticationProvider(context.secrets, context.extensionMode);
 			context.subscriptions.push(this._instance);
 		}
 		return this._instance;
@@ -69,6 +72,18 @@ export class FabricServicePrincipalAuthenticationProvider implements vscode.Auth
 
 	private get secretKey(): string {
 		return `${SECRET_KEY_PREFIX}.${this.tenantId}.${this.clientId}`;
+	}
+
+	// installed (production) extensions never read secrets from the environment
+	private get environmentSecret(): string | undefined {
+		if (this._extensionMode == vscode.ExtensionMode.Production) {
+			return undefined;
+		}
+		return getEnvironmentVariable(SECRET_ENVIRONMENT_VARIABLE) || undefined;
+	}
+
+	private async getSecret(): Promise<string | undefined> {
+		return this.environmentSecret ?? await this._secrets.get(this.secretKey);
 	}
 
 	private get isConfigured(): boolean {
@@ -103,7 +118,7 @@ export class FabricServicePrincipalAuthenticationProvider implements vscode.Auth
 		}
 
 		const scope = FabricServicePrincipalAuthenticationProvider.getResourceScope(scopes);
-		const secret = await this._secrets.get(this.secretKey);
+		const secret = await this.getSecret();
 		if (!secret) {
 			return [];
 		}
@@ -119,6 +134,15 @@ export class FabricServicePrincipalAuthenticationProvider implements vscode.Auth
 		}
 	}
 
+	// used by Fabric Studio itself instead of vscode.authentication.getSession() (see FabricApiService.getAADAccessToken)
+	public async getOrCreateSession(scopes: readonly string[]): Promise<vscode.AuthenticationSession> {
+		const sessions = await this.getSessions(scopes);
+		if (sessions.length > 0) {
+			return sessions[0];
+		}
+		return this.createSession(scopes);
+	}
+
 	async createSession(scopes: readonly string[], _options?: vscode.AuthenticationProviderSessionOptions): Promise<vscode.AuthenticationSession> {
 		// many requests can ask for a session at the same time - only prompt once
 		if (!this._pendingCreateSession) {
@@ -130,6 +154,12 @@ export class FabricServicePrincipalAuthenticationProvider implements vscode.Auth
 	private async createSessionInternal(scopes: readonly string[]): Promise<vscode.AuthenticationSession> {
 		this.validateConfiguration();
 		const scope = FabricServicePrincipalAuthenticationProvider.getResourceScope(scopes);
+
+		const environmentSecret = this.environmentSecret;
+		if (environmentSecret) {
+			ThisExtension.Logger.logInfo(`Using the client secret from environment variable '${SECRET_ENVIRONMENT_VARIABLE}' (${vscode.ExtensionMode[this._extensionMode]} mode).`);
+			return this.acquireSession(scope, environmentSecret);
+		}
 
 		const secret = await vscode.window.showInputBox({
 			title: "Fabric Studio: Service Principal Sign-in",

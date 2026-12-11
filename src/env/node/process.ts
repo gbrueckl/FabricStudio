@@ -13,3 +13,7 @@ export async function startExternalProcess(executable: string, args: string[]): 
 
 	return process;
 }
+
+export function getEnvironmentVariable(name: string): string | undefined {
+	return process.env[name];
+}

@@ -353,6 +353,16 @@ export async function activate(context: vscode.ExtensionContext) {
 	vscode.workspace.onDidOpenNotebookDocument(FabricAPICompletionProvider.onDidOpenNotebookDocument);
 
 	vscode.workspace.onDidOpenTextDocument(FabricGUIDHoverProvider.onDidOpenTextDocument);
+
+	// internals for the automated end-to-end tests (test/e2e) - never exposed to other extensions in production
+	if (context.extensionMode == vscode.ExtensionMode.Test) {
+		return {
+			ThisExtension: ThisExtension,
+			FabricApiService: FabricApiService,
+			FabricCommandBuilder: FabricCommandBuilder,
+			FabricConfiguration: FabricConfiguration
+		};
+	}
 }
 
 

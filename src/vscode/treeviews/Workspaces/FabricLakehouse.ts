@@ -51,20 +51,26 @@ export class FabricLakehouse extends FabricSQLItem {
 			"provisioningStatus": "Success"
 		}
 		*/
-		const sqlEndpointDefinition: iFabricApiItem = {
-			id: sqlEndpointProp.id,
-			displayName: `SQL Endpoint ${this.itemName}`,
-			type: "SQLEndpoint"
-		};
+		// the SQL endpoint of a new lakehouse is provisioned asynchronously and has no ID until then
+		if (sqlEndpointProp?.id) {
+			const sqlEndpointDefinition: iFabricApiItem = {
+				id: sqlEndpointProp.id,
+				displayName: `SQL Endpoint ${this.itemName}`,
+				type: "SQLEndpoint"
+			};
 
-		let sqlEndpointParent = new FabricSqlEndpoints(this.workspace) as FabricWorkspaceTreeItem;
-		if (FabricConfiguration.workspaceViewGrouping == "by Folder") {
-			sqlEndpointParent = this.workspace
+			let sqlEndpointParent = new FabricSqlEndpoints(this.workspace) as FabricWorkspaceTreeItem;
+			if (FabricConfiguration.workspaceViewGrouping == "by Folder") {
+				sqlEndpointParent = this.workspace
+			}
+			let sqlEndpoint = new FabricSqlEndpoint(sqlEndpointDefinition, sqlEndpointParent);
+			sqlEndpoint.id = sqlEndpointProp.id + "/Lakehouse";
+
+			children.push(sqlEndpoint)
 		}
-		let sqlEndpoint = new FabricSqlEndpoint(sqlEndpointDefinition, sqlEndpointParent);
-		sqlEndpoint.id = sqlEndpointProp.id + "/Lakehouse";
-
-		children.push(sqlEndpoint)
+		else {
+			ThisExtension.Logger.logInfo(`SQL endpoint of lakehouse '${this.itemName}' is not available yet (provisioning status: ${sqlEndpointProp?.provisioningStatus ?? "unknown"}).`);
+		}
 
 		children = children.concat(await super.getChildren());
 
