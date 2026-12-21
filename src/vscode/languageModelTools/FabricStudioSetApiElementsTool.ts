@@ -41,7 +41,7 @@ export class FabricStudioSetApiElementsTool implements vscode.LanguageModelTool<
 
 	public async invoke(
 		options: vscode.LanguageModelToolInvocationOptions<iSetApiElementsToolInput>,
-		_token: vscode.CancellationToken
+		token: vscode.CancellationToken
 	): Promise<vscode.LanguageModelToolResult> {
 		const { endpoint: requestedEndpoint, parameters = {}, body = {} } = options.input;
 		const endpointTemplate = this.resolveEndpointTemplate(requestedEndpoint, await this.setEndpointsPromise);
@@ -76,7 +76,7 @@ export class FabricStudioSetApiElementsTool implements vscode.LanguageModelTool<
 		const serializedQuery = endpointQuery.toString();
 		const endpointWithParameters = serializedQuery ? `${endpointPath}?${serializedQuery}` : endpointPath;
 
-		const response = await FabricApiService.put(endpointWithParameters, body);
+		const response = await FabricApiService.put(endpointWithParameters, body, { raw: false, awaitLongRunningOperation: true, cancellationToken: token });
 		if (response.error) {
 			throw new Error(response.error.message);
 		}

@@ -20,6 +20,8 @@ export interface iGenericApiCallConfig {
 	raiseErrorOnFailure?: boolean;
 	awaitLongRunningOperation?: boolean;
 	longRunningOperationTimeoutMs?: number;
+	/** GET only - do not cache the response, e.g. for results that are only fetched once */
+	bypassCache?: boolean;
 	cancellationToken?: vscode.CancellationToken;
 }
 import type * as vscode from 'vscode';

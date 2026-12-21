@@ -41,7 +41,7 @@ export class FabricStudioDeleteApiElementsTool implements vscode.LanguageModelTo
 
 	public async invoke(
 		options: vscode.LanguageModelToolInvocationOptions<iDeleteApiElementsToolInput>,
-		_token: vscode.CancellationToken
+		token: vscode.CancellationToken
 	): Promise<vscode.LanguageModelToolResult> {
 		const { endpoint: requestedEndpoint, parameters = {}, body } = options.input;
 		const endpointTemplate = this.resolveEndpointTemplate(requestedEndpoint, await this.deleteEndpointsPromise);
@@ -76,7 +76,7 @@ export class FabricStudioDeleteApiElementsTool implements vscode.LanguageModelTo
 		const serializedQuery = endpointQuery.toString();
 		const endpointWithParameters = serializedQuery ? `${endpointPath}?${serializedQuery}` : endpointPath;
 
-		const response = await FabricApiService.delete(endpointWithParameters, body);
+		const response = await FabricApiService.delete(endpointWithParameters, body, { raw: false, awaitLongRunningOperation: true, cancellationToken: token });
 		if (response.error) {
 			throw new Error(response.error.message);
 		}

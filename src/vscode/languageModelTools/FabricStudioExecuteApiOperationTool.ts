@@ -41,7 +41,7 @@ export class FabricStudioExecuteApiOperationTool implements vscode.LanguageModel
 
 	public async invoke(
 		options: vscode.LanguageModelToolInvocationOptions<iExecuteApiOperationToolInput>,
-		_token: vscode.CancellationToken
+		token: vscode.CancellationToken
 	): Promise<vscode.LanguageModelToolResult> {
 		const { endpoint: requestedEndpoint, parameters = {}, body = {} } = options.input;
 		const endpointTemplate = this.resolveEndpointTemplate(requestedEndpoint, await this.executeEndpointsPromise);
@@ -76,7 +76,7 @@ export class FabricStudioExecuteApiOperationTool implements vscode.LanguageModel
 		const serializedQuery = endpointQuery.toString();
 		const endpointWithParameters = serializedQuery ? `${endpointPath}?${serializedQuery}` : endpointPath;
 
-		const response = await FabricApiService.post(endpointWithParameters, body);
+		const response = await FabricApiService.post(endpointWithParameters, body, { raw: false, awaitLongRunningOperation: true, cancellationToken: token });
 		if (response.error) {
 			throw new Error(response.error.message);
 		}

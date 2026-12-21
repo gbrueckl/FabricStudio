@@ -6,6 +6,13 @@
 - added LLM tool `fabricStudioDescribeItemDefinition` which reads the definition formats and parts of an item type (e.g. Lakehouse, Notebook, SemanticModel) from the [Microsoft Learn item definition articles](https://learn.microsoft.com/en-us/rest/api/fabric/articles/item-management/definitions/item-definition-overview) - might not work in VS Code for the Web as Microsoft Learn does not allow cross-origin requests
 - LLM tool `fabricStudioUpdateApiElements` now only sends `PATCH` requests
 - fixed LLM API tools returning outdated values after a change - update, execute, set and delete operations now clear the cached GET requests of the changed element (also when read via another endpoint, e.g. `/lakehouses/{id}` after a change via `/items/{id}`) and its list; delete operations also clear the parent element (e.g. the workspace) so the deleted element is not listed anymore
+- improved handling of long running operations (LRO):
+  - polling starts fast and backs off exponentially up to the operation's `Retry-After` (max. 20s) instead of polling every 2 seconds until the operation finished
+  - throttled (429), failed (5xx) and token-expired polls are retried instead of being returned as the operation's result
+  - job instances (e.g. running a notebook via the LLM tools) are polled until they finished
+  - timeouts and cancellations return the URL to check the operation's state later
+  - operation results are not cached anymore and cached GET requests are cleared again once the operation finished
+  - LLM tools cancel waiting for long running operations when the chat request is cancelled
 
 **v2.31.0**:
 - added support for service principal authentication (client ID + client secret) - see [Service Principal Authentication](README.md#service-principal-authentication)
