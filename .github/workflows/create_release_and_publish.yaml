@@ -17,11 +17,30 @@ permissions:
   contents: write
 
 name: Create Release and Publish to Marketplace
+# run-name is evaluated before checkout, so it cannot read package.json - the version is shown via the job name below
+run-name: "Release & Publish (${{ github.event_name }}, ${{ github.ref_name }}${{ github.event_name == 'workflow_dispatch' && format(', publish={0}', inputs.publish) || '' }})"
 jobs:
+  version:
+    name: Read version from package.json
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.calculatePackageVersion.outputs.PackageVersion }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Calculate version/tag-name from package.json
+        id: calculatePackageVersion
+        run: |
+          PACKAGE_VERSION=$(jq -r ".version" package.json)
+          echo "PackageVersion=v$PACKAGE_VERSION" >> $GITHUB_OUTPUT
+          echo "package version = v$PACKAGE_VERSION"
+
   deploy:
+    name: Release ${{ needs.version.outputs.version }}
+    needs: version
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
 
       - name: Dump GITHUB context
         env:
@@ -54,13 +73,6 @@ jobs:
         with:
           pat: ${{ secrets.OPENVSX_PUBLISH_TOKEN }}
 
-      - name: Calculate version/tag-name from package.json
-        id: calculatePackageVersion
-        run: |
-          PACKAGE_VERSION=`cat package.json | jq ".version" -M | sed 's/\"//g'`
-          echo "PackageVersion=v$PACKAGE_VERSION" >> $GITHUB_OUTPUT
-          echo "package version = v$PACKAGE_VERSION"
-      
       - name: Package extension
         run: vsce package
 
@@ -71,7 +83,19 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           body_path: CHANGELOG_Short.md
-          tag_name: ${{ steps.calculatePackageVersion.outputs.PackageVersion }}
+          name: Fabric Studio ${{ needs.version.outputs.version }}
+          tag_name: ${{ needs.version.outputs.version }}
           files: |
             *.vsix
             CHANGELOG.md
+
+      - name: Write job summary
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          PUBLISHED: ${{ (inputs.publish == 'true') || (github.event_name == 'push') }}
+        run: |
+          echo "## Fabric Studio $VERSION" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- Tag: \`$VERSION\`" >> $GITHUB_STEP_SUMMARY
+          echo "- Published to Marketplace / Open VSX: $PUBLISHED" >> $GITHUB_STEP_SUMMARY
+          echo "- Release: ${{ github.server_url }}/${{ github.repository }}/releases/tag/$VERSION" >> $GITHUB_STEP_SUMMARY
