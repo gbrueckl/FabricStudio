@@ -79,7 +79,7 @@ export class FabricApiSpecificationUpdater {
 	 */
 	public static async update(): Promise<SwaggerDocument> {
 		const outputUri = this.specificationUri;
-		ThisExtension.Logger.logInfo('Downloading Fabric API specifications ...');
+		ThisExtension.Logger.logInfo('Updating Fabric API specification ...');
 		const jsonFiles = await this.getJsonFiles();
 		const sourceFiles = jsonFiles.filter(file => !/(^|\/)examples(\/|$)/i.test(file));
 		const documents = await this.downloadDocuments(sourceFiles);
@@ -130,7 +130,7 @@ export class FabricApiSpecificationUpdater {
 		try {
 			await vscode.window.withProgress({
 				location: vscode.ProgressLocation.Notification,
-				title: 'Downloading Fabric API specification',
+				title: 'Updating Fabric API specification',
 				cancellable: false
 			}, () => this.update());
 			await FabricAPICompletionProvider.reloadSwaggerFile();

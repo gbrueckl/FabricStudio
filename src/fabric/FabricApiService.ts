@@ -5,7 +5,7 @@ import { Helper } from '@utils/Helper';
 import { iGenericApiCallConfig, iGenericApiError, iGenericApiResponse } from '@utils/_types';
 
 import { ThisExtension } from '../ThisExtension';
-import { FabricApiItemFormat, FabricApiItemType, iFabricApiItem, iFabricApiItemDefinition, iFabricApiItemPart, iFabricApiWorkspace, iFabricErrorResponse, iFabricListResponse, iFabricPollingResponse } from './_types';
+import { FabricApiItemFormat, FabricApiItemType, iFabricApiItem, iFabricApiItemDefinition, iFabricApiItemPart, iFabricApiWorkspace, iFabricErrorResponse, iFabricListResponse } from './_types';
 
 import { FabricConfiguration, SERVICE_PRINCIPAL_AUTH_PROVIDER_ID } from '../vscode/configuration/FabricConfiguration';
 import { FabricServicePrincipalAuthenticationProvider } from '../vscode/authentication/FabricServicePrincipalAuthenticationProvider';
@@ -14,6 +14,9 @@ import { FabricLogger } from '@utils/FabricLogger';
 export abstract class FabricApiService {
 	private static _initializationPromise: Promise<boolean> | undefined;
 	private static _getCache: Map<string, Promise<iGenericApiResponse<any, iGenericApiError>>> = new Map();
+	// statuses of the operations API (Running, ...) and of job instances (NotStarted, InProgress, Completed, Cancelled, Deduped, ...)
+	private static readonly LRO_RUNNING_STATES = new Set(["NotStarted", "Running", "InProgress", "Undefined"]);
+	private static readonly LRO_FAILED_STATES = new Set(["Failed", "Cancelled", "Deduped"]);
 
 	// errors caused by the state of the environment (not by the request itself) are shown to the user as popup
 	// the same message is shown at most once per POPUP_ERROR_THROTTLE_MS as many requests (e.g. tree items) can fail at the same time
@@ -333,6 +336,66 @@ export abstract class FabricApiService {
 		this.Logger.logDebug(`Cleared ${clearedEntries} cached GET response(s) for ${path} and its subpaths`);
 	}
 
+	/**
+	 * Clears the cached GET requests that might be outdated after a write request (POST/PATCH/PUT) to the given endpoint.
+	 * The changed element is identified by the last ID in the path - e.g. the SQL endpoint for /workspaces/{workspaceId}/sqlEndpoints/{itemId}/upgradeMetadataSync.
+	 * Cleared are all cached endpoints containing this ID (e.g. /workspaces/{workspaceId}/lakehouses/{itemId} after a change via /workspaces/{workspaceId}/items/{itemId})
+	 * and the list the element belongs to (e.g. /workspaces/{workspaceId}/sqlEndpoints).
+	 */
+	public static clearCacheForChangedElement(endpoint: string): void {
+		const url = vscode.Uri.parse(this.getFullUrl(endpoint));
+		const segments = url.path.replace(/\/+$/, "").split("/");
+		const idIndex = this.getLastIdIndex(segments, segments.length);
+		if (idIndex < 0) {
+			this.clearCache(endpoint);
+			return;
+		}
+
+		this.clearCacheForId(url, segments[idIndex], segments.slice(0, idIndex).join("/"));
+	}
+
+	/**
+	 * Like clearCacheForChangedElement but for a DELETE request - additionally clears the parent element (the last ID before the deleted element)
+	 * so the deleted element does not show up in any of its lists anymore - e.g. the workspace for /workspaces/{workspaceId}/items/{itemId}
+	 * (including /workspaces/{workspaceId}/lakehouses) or the lakehouse for /workspaces/{workspaceId}/items/{itemId}/shortcuts/{path}/{name}.
+	 */
+	public static clearCacheForDeletedElement(endpoint: string): void {
+		this.clearCacheForChangedElement(endpoint);
+
+		const url = vscode.Uri.parse(this.getFullUrl(endpoint));
+		const segments = url.path.replace(/\/+$/, "").split("/");
+		// the last segment is the deleted element itself
+		const parentIdIndex = this.getLastIdIndex(segments, segments.length - 1);
+		if (parentIdIndex >= 0) {
+			this.clearCacheForId(url, segments[parentIdIndex], segments.slice(0, parentIdIndex).join("/"));
+		}
+	}
+
+	private static getLastIdIndex(segments: string[], beforeIndex: number): number {
+		return segments.slice(0, beforeIndex).map(segment => Helper.isGuid(segment)).lastIndexOf(true);
+	}
+
+	/** Clears all cached GET requests of the same API whose path contains the ID and the list with the given path. */
+	private static clearCacheForId(url: vscode.Uri, id: string, listPath: string): void {
+		id = id.toLowerCase();
+		let clearedEntries = 0;
+
+		for (const cacheKey of this._getCache.keys()) {
+			const cachedUrl = vscode.Uri.parse(cacheKey);
+			const cachedSegments = cachedUrl.path.replace(/\/+$/, "").split("/");
+			const sameApi = cachedUrl.scheme === url.scheme && cachedUrl.authority === url.authority;
+			const containsId = cachedSegments.some(segment => segment.toLowerCase() === id);
+			const isList = cachedSegments.join("/") === listPath;
+
+			if (sameApi && (containsId || isList)) {
+				this._getCache.delete(cacheKey);
+				clearedEntries++;
+			}
+		}
+
+		this.Logger.logDebug(`Cleared ${clearedEntries} cached GET response(s) for element ${id} and list ${listPath}`);
+	}
+
 	static async get<TSuccess = any>(
 		endpoint: string,
 		params?: object,
@@ -413,7 +476,7 @@ export abstract class FabricApiService {
 		// Livy endpoints expose changing session and statement state, so their
 		// responses must never be served from the GET cache.
 		const isLivyApiRequest = /\/livyapi(?:\/|$)/i.test(vscode.Uri.parse(endpoint).path);
-		if (config.raw || config.raiseErrorOnFailure || isLivyApiRequest) {
+		if (config.raw || config.raiseErrorOnFailure || config.bypassCache || isLivyApiRequest) {
 			if (isLivyApiRequest) {
 				this.Logger.logDebug("GET cache bypass for Livy API " + endpoint);
 			}
@@ -512,65 +575,103 @@ export abstract class FabricApiService {
 		});
 	}
 
+	/**
+	 * Polls a long running operation until it finished - https://learn.microsoft.com/en-us/rest/api/fabric/articles/long-running-operation
+	 * Supports the operations API (/v1/operations/{operationId} -> /result) and job instances (status NotStarted/InProgress/Completed/...).
+	 * @param maxPollIntervalMs upper bound for the interval between two polls - Retry-After of the operation lowers it further
+	 * @param timeoutMs the operation keeps running in Fabric after the timeout - the returned error contains the URL to check its state
+	 */
 	static async longRunningOperation<TSuccess = any>(
 		response: Response,
-		maxPollIntervalMs: number = 2000,
+		maxPollIntervalMs: number = 20000,
 		timeoutMs: number = 300000,
 		cancellationToken?: vscode.CancellationToken
 	): Promise<iGenericApiResponse<TSuccess, iGenericApiError>> {
-		// https://learn.microsoft.com/en-us/rest/api/fabric/articles/long-running-operation
-
-		let callback = response.headers.get("location");
-		let retryAfter = response.headers.get("retry-after");
-		let backoffMs: number = 100;
-		let resultText: string;
-		let pollingResult: iFabricPollingResponse;
+		const operationId = response.headers.get("x-ms-operation-id");
+		let pollUrl = response.headers.get("location") ?? (operationId ? this.getFullUrl(`/v1/operations/${operationId}`) : undefined);
+		// AIDEV-NOTE: Fabric returns "Retry-After: 20" even for operations that finish within a second (e.g. getDefinition), so polling starts fast and backs off
+		// exponentially - Retry-After is only used as upper bound. For throttled (429) or failed (5xx) polls Retry-After is mandatory.
+		const pollIntervalLimitMs = Math.min(this.getRetryAfterMs(response.headers.get("retry-after")) ?? maxPollIntervalMs, maxPollIntervalMs);
+		let backoffMs: number = 500;
+		let forcedDelayMs: number | undefined = undefined;
 		const startedAt = Date.now();
+		let lastResult: TSuccess = undefined;
 
-		while (response.ok && callback) {
-			if (cancellationToken?.isCancellationRequested) {
-				return { error: { errorCode: "Cancelled", message: "Long-running operation was cancelled." } };
+		while (pollUrl) {
+			const stillRunning = (reason: string): iGenericApiResponse<TSuccess, iGenericApiError> => ({
+				error: {
+					errorCode: reason,
+					message: `Long-running operation ${reason == "Timeout" ? `did not finish within ${Math.round(timeoutMs / 1000)}s` : "was cancelled"} - it might still be running in Fabric. Check its state via GET ${this.getOperationPath(pollUrl)}.`
+				}
+			});
+
+			if (pollUrl.endsWith("/result")) {
+				// results are only fetched once - caching them would only keep large payloads (e.g. item definitions) in memory
+				return this.get<TSuccess>(pollUrl, undefined, { raw: false, bypassCache: true });
 			}
 
 			const remainingTimeoutMs = timeoutMs - (Date.now() - startedAt);
 			if (remainingTimeoutMs <= 0) {
-				return { error: { errorCode: "Timeout", message: `Long-running operation did not finish within ${timeoutMs} ms.` } };
+				return stillRunning("Timeout");
 			}
 
-			if (callback.endsWith("/result")) {
-				// next callback is the result already
-				return this.get<TSuccess>(callback);
+			const delayMs = Math.min(forcedDelayMs ?? Math.min(backoffMs, pollIntervalLimitMs), remainingTimeoutMs);
+			forcedDelayMs = undefined;
+			if (await this.waitForPollInterval(delayMs, cancellationToken)) {
+				return stillRunning("Cancelled");
+			}
+			backoffMs = Math.min(backoffMs * 2, pollIntervalLimitMs);
+
+			const pollResponse = await this.get<Response>(pollUrl, undefined, { raw: true });
+			if (pollResponse.error) {
+				return { error: pollResponse.error };
+			}
+			const poll = pollResponse.success;
+			const pollText = await poll.text();
+			let pollBody: any = undefined;
+			try {
+				pollBody = pollText ? JSON.parse(pollText) : undefined;
+			}
+			catch {
+				// e.g. HTML error pages of gateways
 			}
 
-			const retryAfterMs = this.getRetryAfterMs(retryAfter);
-			const delayMs = Math.min(retryAfterMs ?? backoffMs, maxPollIntervalMs, remainingTimeoutMs);
-			const cancelled = await this.waitForPollInterval(delayMs, cancellationToken);
-			if (cancelled) {
-				return { error: { errorCode: "Cancelled", message: "Long-running operation was cancelled." } };
-			}
-
-			backoffMs = Math.min(backoffMs * 2, maxPollIntervalMs);
-			let callback_response = await this.get<Response>(callback, undefined, { "raw": true });
-
-			if (callback_response.error) {
-				return { error: callback_response.error };
-			}
-
-			callback = callback_response.success.headers.get("location");
-			retryAfter = callback_response.success.headers.get("retry-after");
-
-			resultText = await callback_response.success.text();
-			pollingResult = JSON.parse(resultText) as any as iFabricPollingResponse;
-
-			if (callback_response.success.ok) {
-				if (pollingResult["status"] == "Failed") {
-					return { error: pollingResult.error ?? pollingResult["failureReason"] };
+			if (!poll.ok) {
+				// transient errors - wait and poll again (a new token is retrieved by the next get())
+				if (poll.status == 429 || poll.status >= 500 || pollBody?.errorCode == "TokenExpired") {
+					this.Logger.logWarning(`Polling long-running operation returned HTTP ${poll.status} - retrying ...`);
+					forcedDelayMs = this.getRetryAfterMs(poll.headers.get("retry-after")) ?? backoffMs;
+					continue;
 				}
+				return { error: pollBody?.errorCode ? pollBody : { errorCode: `${poll.status}`, message: poll.statusText || pollText } };
 			}
+
+			lastResult = pollBody as TSuccess;
+			const status: string = pollBody?.status;
+			if (FabricApiService.LRO_FAILED_STATES.has(status)) {
+				return { error: pollBody.error ?? pollBody.failureReason ?? { errorCode: status, message: `Long-running operation finished with status ${status}.` } };
+			}
+
+			const nextUrl = poll.headers.get("location");
+			if (FabricApiService.LRO_RUNNING_STATES.has(status)) {
+				// job instances do not return a new location - keep polling the same URL
+				pollUrl = nextUrl ?? pollUrl;
+				continue;
+			}
+			if (nextUrl && nextUrl != pollUrl) {
+				// e.g. Succeeded -> /result
+				pollUrl = nextUrl;
+				continue;
+			}
+			break;
 		}
-		return {
-			success: pollingResult as TSuccess
-		};
+
+		return { success: lastResult };
+	}
+
+	/** The relative path of an operation/job instance URL which can be used with GET to check its state. */
+	private static getOperationPath(url: string): string {
+		return vscode.Uri.parse(url).path;
 	}
 
 	private static async generic<TSuccess = any>(
@@ -616,11 +717,13 @@ export abstract class FabricApiService {
 
 						let lroResult = await this.longRunningOperation<TSuccess>(
 							response,
-							2000,
+							undefined,
 							config.longRunningOperationTimeoutMs,
 							config.cancellationToken
 						);
 						lroResult.responseHeaders = responseHeaders;
+						// GET requests while the operation was running might have cached intermediate states
+						this.clearCache(endpoint);
 
 						return lroResult;
 					}
@@ -681,16 +784,28 @@ export abstract class FabricApiService {
 		return this.generic<TSuccess>("POST", endpoint, body, config);
 	}
 
-	static async delete<T = any>(endpoint: string, body?: object): Promise<iGenericApiResponse<T>> {
-		return this.generic<T>("DELETE", endpoint, body);
+	static async delete<T = any>(
+		endpoint: string,
+		body?: object,
+		config: iGenericApiCallConfig = { "raw": false, "awaitLongRunningOperation": true }
+	): Promise<iGenericApiResponse<T>> {
+		return this.generic<T>("DELETE", endpoint, body, config);
 	}
 
-	static async patch<T = any>(endpoint: string, body: object): Promise<iGenericApiResponse<T>> {
-		return this.generic<T>("PATCH", endpoint, body);
+	static async patch<T = any>(
+		endpoint: string,
+		body: object,
+		config: iGenericApiCallConfig = { "raw": false, "awaitLongRunningOperation": true }
+	): Promise<iGenericApiResponse<T>> {
+		return this.generic<T>("PATCH", endpoint, body, config);
 	}
 
-	static async put<T = any>(endpoint: string, body: object): Promise<iGenericApiResponse<T>> {
-		return this.generic<T>("PUT", endpoint, body);
+	static async put<T = any>(
+		endpoint: string,
+		body: object,
+		config: iGenericApiCallConfig = { "raw": false, "awaitLongRunningOperation": true }
+	): Promise<iGenericApiResponse<T>> {
+		return this.generic<T>("PUT", endpoint, body, config);
 	}
 
 	public static async awaitWithProgress<T>(message: string, promise: Promise<T>, showResultMessage: number = 5000): Promise<T> {

@@ -1,0 +1,73 @@
+# .vscode-test/vscode-linux-x64-1.150.0/code line 59536 (generic-credential-uri)
+# .vscode-test/vscode-linux-x64-1.150.0/code line 59546 (generic-credential-uri)
+d74ff0ee8da3b9806b18c877dbf29bbde50b5bd8e4dad7a3a725000feb82e8f1
+
+# .vscode-test/vscode-linux-x64-1.150.0/code line 151125 (generic-password)
+1a3b18fab31d955a817ddf0579109e5b041eb8a9d101fa9738876cf427e24cd3
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/copilot/dist/extension.js line 303 (generic-api-key)
+4d1b811ed7296aca9e511ea1de75878432fa0cfafe33cc8658b158ca1c61a2fe
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/copilot/dist/extension.js line 1629 (generic-api-key)
+2b474c38b3aaf9444eb5603d44d4c711989a92ac4713afe8aba9ccf8b68c4ada
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/copilot/dist/extension.js line 1728 (generic-REDACTED)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/microsoft-authentication/dist/extension.js line 15 (generic-REDACTED)
+5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/copilot/dist/extension.js line 1728 (generic-password)
+f52fbd32b2b3b86ff88ef6c490628285f482af15ddcb29541f94bcf526a3f6c7
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/copilot/package.json line 1 (generic-api-key)
+be475c849951ebd7ded557004d363a34f8b7e2d1f72c513e4799adda3e825536
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/copilot/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/git/dist/main.js line 18 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/git/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/github-authentication/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/github/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/html-language-features/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/json-language-features/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/markdown-language-features/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/markdown-math/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/merge-conflict/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/mermaid-markdown-features/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/microsoft-authentication/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/ms-vscode.js-debug/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/simple-browser/package.json line 1 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/typescript-language-features/package.json line 1 (generic-api-key)
+7e0efd0b8ccb08bd0eb97d99785f4681813382bc4a8f37ba8a23a63830097932
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/emmet/dist/node/emmetNodeMain.js line 11 (generic-password)
+26354b340e89298057dee9351562052fab9c91694525832e69fbcac1aab2965b
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/github-authentication/dist/extension.js line 13 (github-legacy-oauth-client-secret)
+31f2e4c035dfa85b044646ccaaed533eac5f4d0e4e52faf50f7ff96dee4447e6
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/extensions/markdown-language-features/dist/serverWorkerMain.js line 18805 (generic-password)
+b12d872f7fa70d735212ea790de1df9463d90ecca98c9995a4d0d568f59b44bf
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/cli.js line 30 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/mainImpl.js line 33 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/code/electron-utility/sharedProcess/sharedProcessMain.js line 35 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/code/node/cliProcessMain.js line 37 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/platform/agentHost/node/agentHostMain.js line 125 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/platform/terminal/node/ptyHostMain.js line 32 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/sessions/sessions.desktop.main.js line 62 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/workbench/api/node/extensionHostProcess.js line 32 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/workbench/api/worker/extensionHostWorkerMain.js line 111 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/workbench/contrib/debug/node/telemetryApp.js line 29 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/workbench/workbench.desktop.main.js line 62 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/product.json line 1445 (generic-api-key)
+b5f5b4a4bf891087ba9b8b97844f17f3d05c50657d902d3c85141651d21bdd31
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/code/electron-utility/sharedProcess/sharedProcessMain.js line 307 (private-key)
+fe5d90afa6db6bb39ceb719ca76511807044aa065bff1a062ff950d3e9e31c89
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/platform/agentHost/browser/agentHostCryptoModule.js line 1 (generic-api-key)
+079a5cd7e65bd253923fb8e8f34c05253b6179bee640b9dae70985776d86253f
+
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/platform/agentHost/node/agentHostMain.js line 30 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/sessions/sessions.desktop.main.js line 5440 (generic-api-key)
+# .vscode-test/vscode-linux-x64-1.150.0/resources/app/out/vs/workbench/workbench.desktop.main.js line 3931 (generic-api-key)
+9727f30c29209ba92e162763b0eac816eb642d6c8e23652cec82bb85bb5e8158
