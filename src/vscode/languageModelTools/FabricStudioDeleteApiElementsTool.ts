@@ -80,6 +80,8 @@ export class FabricStudioDeleteApiElementsTool implements vscode.LanguageModelTo
 		if (response.error) {
 			throw new Error(response.error.message);
 		}
+		// AIDEV-NOTE: the deleted element must not show up in GET/list requests of itself or its parent anymore.
+		FabricApiService.clearCacheForDeletedElement(endpointWithParameters);
 
 		return new vscode.LanguageModelToolResult([
 			new vscode.LanguageModelTextPart(JSON.stringify({ endpoint, result: response.success }, undefined, 2))

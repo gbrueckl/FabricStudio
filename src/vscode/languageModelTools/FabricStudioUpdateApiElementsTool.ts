@@ -4,43 +4,37 @@ import { FabricApiService } from '../../fabric/FabricApiService';
 import { FabricApiSpecificationUpdater } from '../apiSpecs/FabricApiSpecificationUpdater';
 
 type ApiParameterValue = string | number | boolean;
-type UpdateMethod = 'POST' | 'PATCH' | 'PUT';
 
 interface iUpdateApiElementsToolInput {
-	/** An update endpoint from the Fabric API specification. */
+	/** A PATCH endpoint from the Fabric API specification. */
 	endpoint: string;
 	/** Path and optional query parameters defined for the selected endpoint. */
 	parameters?: Record<string, ApiParameterValue | undefined>;
-	/** Required only if Swagger defines more than one update method for the endpoint. */
-	method?: UpdateMethod;
 	/** The request payload defined for the selected endpoint. */
 	body?: object;
 }
 
-/** Updates Fabric API elements through Swagger-defined write operations. */
+/** Updates Fabric API elements through Swagger-defined PATCH operations - POST is handled by FabricStudioExecuteApiOperationTool, PUT by FabricStudioSetApiElementsTool. */
 export class FabricStudioUpdateApiElementsTool implements vscode.LanguageModelTool<iUpdateApiElementsToolInput> {
-	private _updateOperationsPromise: Promise<Map<string, UpdateMethod[]>>;
+	private _updateEndpointsPromise: Promise<Set<string>>;
 
 	/** Loaded on first use - the API specification is downloaded on demand if it does not exist yet. */
-	private get updateOperationsPromise(): Promise<Map<string, UpdateMethod[]>> {
-		if (!this._updateOperationsPromise) {
-			this._updateOperationsPromise = FabricApiSpecificationUpdater.readSpecification().then(content => this.getUpdateOperations(content));
+	private get updateEndpointsPromise(): Promise<Set<string>> {
+		if (!this._updateEndpointsPromise) {
+			this._updateEndpointsPromise = FabricApiSpecificationUpdater.readSpecification().then(content => this.getUpdateEndpoints(content));
 			// retry on the next invocation if the specification could not be loaded
-			this._updateOperationsPromise.catch(() => this._updateOperationsPromise = undefined);
+			this._updateEndpointsPromise.catch(() => this._updateEndpointsPromise = undefined);
 		}
-		return this._updateOperationsPromise;
+		return this._updateEndpointsPromise;
 	}
 
 	public async prepareInvocation(options: vscode.LanguageModelToolInvocationPrepareOptions<iUpdateApiElementsToolInput>): Promise<vscode.PreparedToolInvocation> {
-		const operations = await this.updateOperationsPromise;
-		const endpointTemplate = this.resolveEndpointTemplate(options.input.endpoint, operations);
-		const method = this.getUpdateMethod(endpointTemplate, options.input.method, operations);
-
+		const endpoint = this.resolveEndpointTemplate(options.input.endpoint, await this.updateEndpointsPromise);
 		return {
-			invocationMessage: `Updating Fabric API element with ${method} ${options.input.endpoint}`,
+			invocationMessage: `Updating Fabric API element with PATCH ${endpoint}`,
 			confirmationMessages: {
 				title: 'Update Fabric API element',
-				message: `Send a ${method} request to \`${options.input.endpoint}\` with the supplied payload?`
+				message: `Send a PATCH request to \`${endpoint}\` with the supplied payload?`
 			}
 		};
 	}
@@ -50,9 +44,7 @@ export class FabricStudioUpdateApiElementsTool implements vscode.LanguageModelTo
 		_token: vscode.CancellationToken
 	): Promise<vscode.LanguageModelToolResult> {
 		const { endpoint: requestedEndpoint, parameters = {}, body = {} } = options.input;
-		const operations = await this.updateOperationsPromise;
-		const endpointTemplate = this.resolveEndpointTemplate(requestedEndpoint, operations);
-		const method = this.getUpdateMethod(endpointTemplate, options.input.method, operations);
+		const endpointTemplate = this.resolveEndpointTemplate(requestedEndpoint, await this.updateEndpointsPromise);
 
 		const pathParameterNames = new Set<string>();
 		const requestedPathParameterNames = Array.from(requestedEndpoint.matchAll(/\{([^}]+)\}/g), match => match[1]);
@@ -84,66 +76,41 @@ export class FabricStudioUpdateApiElementsTool implements vscode.LanguageModelTo
 		const serializedQuery = endpointQuery.toString();
 		const endpointWithParameters = serializedQuery ? `${endpointPath}?${serializedQuery}` : endpointPath;
 
-		const response = method === 'POST'
-			? await FabricApiService.post(endpointWithParameters, body)
-			: method === 'PATCH'
-				? await FabricApiService.patch(endpointWithParameters, body)
-				: await FabricApiService.put(endpointWithParameters, body);
+		const response = await FabricApiService.patch(endpointWithParameters, body);
 		if (response.error) {
 			throw new Error(response.error.message);
 		}
+		// AIDEV-NOTE: GET requests of the changed element must not return outdated values - this runs after long running operations have finished.
+		FabricApiService.clearCacheForChangedElement(endpointWithParameters);
 
 		return new vscode.LanguageModelToolResult([
-			new vscode.LanguageModelTextPart(JSON.stringify({ endpoint, method, result: response.success }, undefined, 2))
+			new vscode.LanguageModelTextPart(JSON.stringify({ endpoint, method: 'PATCH', result: response.success }, undefined, 2))
 		]);
 	}
 
-	private getUpdateMethod(endpoint: string, requestedMethod: UpdateMethod | undefined, operations: Map<string, UpdateMethod[]>): UpdateMethod {
-		const methods = operations.get(endpoint);
-		if (!methods) {
-			throw new Error(`endpoint is not an update operation in the Fabric API specification: ${endpoint}.`);
-		}
-		if (!requestedMethod && methods.length === 1) {
-			return methods[0];
-		}
-		if (!requestedMethod) {
-			throw new Error(`endpoint supports multiple update methods; specify one of: ${methods.join(', ')}.`);
-		}
-		if (!methods.includes(requestedMethod)) {
-			throw new Error(`Unsupported method ${requestedMethod} for ${endpoint}. Use one of: ${methods.join(', ')}.`);
-		}
-		return requestedMethod;
-	}
-
-	private resolveEndpointTemplate(requestedEndpoint: string, operations: Map<string, UpdateMethod[]>): string {
-		if (operations.has(requestedEndpoint)) {
+	private resolveEndpointTemplate(requestedEndpoint: string, endpoints: Set<string>): string {
+		if (endpoints.has(requestedEndpoint)) {
 			return requestedEndpoint;
 		}
 
 		const endpointShape = requestedEndpoint.replace(/\{[^}]+\}/g, '{}');
-		const matchingEndpoint = [...operations.keys()].find(endpoint => endpoint.replace(/\{[^}]+\}/g, '{}') === endpointShape);
+		const matchingEndpoint = [...endpoints].find(endpoint => endpoint.replace(/\{[^}]+\}/g, '{}') === endpointShape);
 		if (!matchingEndpoint) {
-			throw new Error(`endpoint is not an update operation in the Fabric API specification: ${requestedEndpoint}.`);
+			throw new Error(`endpoint is not a PATCH operation in the Fabric API specification: ${requestedEndpoint}. Use fabricStudioExecuteApiOperation for POST and fabricStudioSetApiElements for PUT operations.`);
 		}
 		return matchingEndpoint;
 	}
 
-	private getUpdateOperations(swaggerJson: string): Map<string, UpdateMethod[]> {
-		const swagger = JSON.parse(swaggerJson) as {
-			paths?: Record<string, Record<string, { operationId?: string; summary?: string }>>;
-		};
-		const operations = new Map<string, UpdateMethod[]>();
+	private getUpdateEndpoints(swaggerJson: string): Set<string> {
+		const swagger = JSON.parse(swaggerJson) as { paths?: Record<string, Record<string, object>> };
+		const endpoints = new Set<string>();
 
 		for (const [endpoint, path] of Object.entries(swagger.paths ?? {})) {
-			for (const method of ['post', 'patch', 'put'] as const) {
-				const operation = path[method];
-				if (operation?.operationId?.includes('_Update') || /\bupdates?\b/i.test(operation?.summary ?? '')) {
-					const updateMethod = method.toUpperCase() as UpdateMethod;
-					operations.set(endpoint, [...(operations.get(endpoint) ?? []), updateMethod]);
-				}
+			if (path.patch) {
+				endpoints.add(endpoint);
 			}
 		}
 
-		return operations;
+		return endpoints;
 	}
 }

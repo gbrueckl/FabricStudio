@@ -2,7 +2,7 @@
 	"name": "fabricstudio",
 	"displayName": "Fabric Studio",
 	"description": "Manage and develop Microsoft Fabric from VSCode. For admins and developers!",
-	"version": "2.31.0",
+	"version": "2.32.0",
 	"publisher": "GerhardBrueckl",
 	"icon": "resources/fabric_studio_extension.png",
 	"author": {
@@ -193,7 +193,7 @@
 				"name": "fabricstudio_update_api_elements",
 				"toolReferenceName": "fabricStudioUpdateApiElements",
 				"displayName": "Update Fabric API Elements",
-				"modelDescription": "Updates a Microsoft Fabric API element through a POST, PATCH, or PUT update operation defined in the Fabric API specification (Swagger) downloaded by the extension. Use fabricStudioDescribeApiOperation to obtain its endpoint template, path/query parameters, and request-body schema; do not read the Swagger file with terminal or file tools, and do not browse Microsoft Learn or other external API documentation. Supply every {pathParameter} in parameters, only documented optional query parameters, and the endpoint's documented request payload in body. The user must confirm every update request.",
+				"modelDescription": "Updates a Microsoft Fabric API element through a PATCH operation defined in the Fabric API specification (Swagger) downloaded by the extension. For POST operations use fabricStudioExecuteApiOperation, for PUT operations use fabricStudioSetApiElements instead. Use fabricStudioDescribeApiOperation to obtain its endpoint template, path/query parameters, and request-body schema; do not read the Swagger file with terminal or file tools, and do not browse Microsoft Learn or other external API documentation. Supply every {pathParameter} in parameters, only documented optional query parameters, and the endpoint's documented request payload in body. The user must confirm every update request.",
 				"userDescription": "Update a Microsoft Fabric REST API element.",
 				"canBeReferencedInPrompt": true,
 				"icon": "$(edit)",
@@ -208,7 +208,7 @@
 					"properties": {
 						"endpoint": {
 							"type": "string",
-							"description": "The exact POST, PATCH, or PUT update endpoint template from the Fabric API specification."
+							"description": "The exact PATCH endpoint template from the Fabric API specification."
 						},
 						"parameters": {
 							"type": "object",
@@ -220,15 +220,6 @@
 									"boolean"
 								]
 							}
-						},
-						"method": {
-							"type": "string",
-							"enum": [
-								"POST",
-								"PATCH",
-								"PUT"
-							],
-							"description": "Required only when the selected Swagger endpoint supports more than one update method."
 						},
 						"body": {
 							"type": "object",
@@ -282,7 +273,7 @@
 				"name": "fabricstudio_describe_api_operation",
 				"toolReferenceName": "fabricStudioDescribeApiOperation",
 				"displayName": "Describe Fabric API Operation",
-				"modelDescription": "Searches or describes operations from the Fabric API specification (Swagger) downloaded by the extension. Use search to discover endpoint templates when they are not known; use endpoint and, when needed, method to return documented parameters and request-body schema. Call this before generic GET, list, or update API tools when their endpoint or inputs are not already known. This tool reads Swagger inside the extension; do not use terminal/file tools or external documentation to inspect the API definition.",
+				"modelDescription": "Searches or describes operations from the Fabric API specification (Swagger) downloaded by the extension. Use search to discover endpoint templates when they are not known; use endpoint and, when needed, method to return documented parameters and request-body schema. Call this before generic GET, list, or update API tools when their endpoint or inputs are not already known. The schema of item definition parts is not part of the specification - use fabricStudioDescribeItemDefinition for it. This tool reads Swagger inside the extension; do not use terminal/file tools or external documentation to inspect the API definition.",
 				"userDescription": "Get the local Fabric API definition for an endpoint.",
 				"canBeReferencedInPrompt": true,
 				"icon": "$(book)",
@@ -315,6 +306,114 @@
 							"description": "Search text for operation IDs, summaries, or endpoint paths. Use this when the endpoint is not known."
 						}
 					}
+				}
+			},
+			{
+				"name": "fabricstudio_describe_item_definition",
+				"toolReferenceName": "fabricStudioDescribeItemDefinition",
+				"displayName": "Describe Fabric Item Definition",
+				"modelDescription": "Returns the Microsoft Learn documentation of a Fabric item type's definition: supported formats, the definition parts (file paths, required or optional) and the JSON schema of each part. The Fabric API specification only describes definitions generically (parts with path, payload and payloadType), so call this before creating an item with a definition or updating an item definition (e.g. via fabricStudioExecuteApiOperation), or to interpret the parts returned by getDefinition. Omit itemType to get the overview (including the platform file) and the list of documented item types.",
+				"userDescription": "Describe the definition parts of a Microsoft Fabric item type.",
+				"canBeReferencedInPrompt": true,
+				"icon": "$(book)",
+				"tags": [
+					"fabricstudio",
+					"fabric",
+					"api",
+					"definition"
+				],
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"itemType": {
+							"type": "string",
+							"description": "The Fabric item type, e.g. Lakehouse, Notebook, SemanticModel, Report or DataPipeline. Omit it to get the overview and the list of documented item types."
+						}
+					}
+				}
+			},
+			{
+				"name": "fabricstudio_execute_api_operation",
+				"toolReferenceName": "fabricStudioExecuteApiOperation",
+				"displayName": "Execute Fabric API Operation",
+				"modelDescription": "Executes a Microsoft Fabric API operation through a POST operation defined in the Fabric API specification (Swagger) downloaded by the extension - e.g. creating items, updating item definitions, refreshing SQL endpoint metadata, upgrading metadata sync, or running jobs. For PATCH operations use fabricStudioUpdateApiElements, for PUT operations use fabricStudioSetApiElements instead. Use fabricStudioDescribeApiOperation to obtain its endpoint template, path/query parameters, and request-body schema; do not read the Swagger file with terminal or file tools, and do not browse Microsoft Learn or other external API documentation. Supply every {pathParameter} in parameters, only documented optional query parameters, and the endpoint's documented request payload in body. The user must confirm every request.",
+				"userDescription": "Execute a Microsoft Fabric REST API operation (action).",
+				"canBeReferencedInPrompt": true,
+				"icon": "$(play)",
+				"tags": [
+					"fabricstudio",
+					"fabric",
+					"api",
+					"execute"
+				],
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"endpoint": {
+							"type": "string",
+							"description": "The exact POST endpoint template from the Fabric API specification."
+						},
+						"parameters": {
+							"type": "object",
+							"description": "Values for the selected endpoint's path placeholders and documented optional query parameters.",
+							"additionalProperties": {
+								"type": [
+									"string",
+									"number",
+									"boolean"
+								]
+							}
+						},
+						"body": {
+							"type": "object",
+							"description": "The request payload defined by the selected endpoint in the Fabric API specification."
+						}
+					},
+					"required": [
+						"endpoint"
+					]
+				}
+			},
+			{
+				"name": "fabricstudio_set_api_elements",
+				"toolReferenceName": "fabricStudioSetApiElements",
+				"displayName": "Set Fabric API Elements",
+				"modelDescription": "Creates or updates (replaces) a Microsoft Fabric API element through a PUT operation defined in the Fabric API specification (Swagger) downloaded by the extension - e.g. OneLake data access roles, workspace network communication policies and firewall rules, or files. For PATCH operations use fabricStudioUpdateApiElements, for POST operations use fabricStudioExecuteApiOperation instead. Use fabricStudioDescribeApiOperation to obtain its endpoint template, path/query parameters, and request-body schema; do not read the Swagger file with terminal or file tools, and do not browse Microsoft Learn or other external API documentation. Supply every {pathParameter} in parameters, only documented optional query parameters, and the endpoint's documented request payload in body. The user must confirm every request.",
+				"userDescription": "Create or update a Microsoft Fabric REST API element.",
+				"canBeReferencedInPrompt": true,
+				"icon": "$(save)",
+				"tags": [
+					"fabricstudio",
+					"fabric",
+					"api",
+					"set"
+				],
+				"inputSchema": {
+					"type": "object",
+					"properties": {
+						"endpoint": {
+							"type": "string",
+							"description": "The exact PUT endpoint template from the Fabric API specification."
+						},
+						"parameters": {
+							"type": "object",
+							"description": "Values for the selected endpoint's path placeholders and documented optional query parameters.",
+							"additionalProperties": {
+								"type": [
+									"string",
+									"number",
+									"boolean"
+								]
+							}
+						},
+						"body": {
+							"type": "object",
+							"description": "The request payload defined by the selected endpoint in the Fabric API specification."
+						}
+					},
+					"required": [
+						"endpoint"
+					]
 				}
 			},
 			{

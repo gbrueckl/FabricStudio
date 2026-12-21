@@ -60,6 +60,9 @@ import { FabricStudioListWorkspacesTool } from './vscode/languageModelTools/Fabr
 import { FabricStudioListWorkspaceItemsTool } from './vscode/languageModelTools/FabricStudioListWorkspaceItemsTool';
 import { FabricStudioListApiElementsTool } from './vscode/languageModelTools/FabricStudioListApiElementsTool';
 import { FabricStudioUpdateApiElementsTool } from './vscode/languageModelTools/FabricStudioUpdateApiElementsTool';
+import { FabricStudioExecuteApiOperationTool } from './vscode/languageModelTools/FabricStudioExecuteApiOperationTool';
+import { FabricStudioSetApiElementsTool } from './vscode/languageModelTools/FabricStudioSetApiElementsTool';
+import { FabricStudioDescribeItemDefinitionTool } from './vscode/languageModelTools/FabricStudioDescribeItemDefinitionTool';
 import { FabricStudioGetApiElementTool } from './vscode/languageModelTools/FabricStudioGetApiElementTool';
 import { FabricStudioDescribeApiOperationTool } from './vscode/languageModelTools/FabricStudioDescribeApiOperationTool';
 import { FabricStudioDeleteApiElementsTool } from './vscode/languageModelTools/FabricStudioDeleteApiElementsTool';
@@ -132,8 +135,11 @@ export async function activate(context: vscode.ExtensionContext) {
 		vscode.lm.registerTool('fabricstudio_list_workspace_items', new FabricStudioListWorkspaceItemsTool()),
 		vscode.lm.registerTool('fabricstudio_list_api_elements', new FabricStudioListApiElementsTool()),
 		vscode.lm.registerTool('fabricstudio_update_api_elements', new FabricStudioUpdateApiElementsTool()),
+		vscode.lm.registerTool('fabricstudio_execute_api_operation', new FabricStudioExecuteApiOperationTool()),
+		vscode.lm.registerTool('fabricstudio_set_api_elements', new FabricStudioSetApiElementsTool()),
 		vscode.lm.registerTool('fabricstudio_get_api_element', new FabricStudioGetApiElementTool()),
 		vscode.lm.registerTool('fabricstudio_describe_api_operation', new FabricStudioDescribeApiOperationTool()),
+		vscode.lm.registerTool('fabricstudio_describe_item_definition', new FabricStudioDescribeItemDefinitionTool()),
 		vscode.lm.registerTool('fabricstudio_delete_api_elements', new FabricStudioDeleteApiElementsTool()),
 		vscode.lm.registerTool('fabricstudio_run_lakehouse_sql_query', new FabricStudioRunLakehouseSqlQueryTool())
 	);

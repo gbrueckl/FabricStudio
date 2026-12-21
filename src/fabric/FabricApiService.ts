@@ -333,6 +333,66 @@ export abstract class FabricApiService {
 		this.Logger.logDebug(`Cleared ${clearedEntries} cached GET response(s) for ${path} and its subpaths`);
 	}
 
+	/**
+	 * Clears the cached GET requests that might be outdated after a write request (POST/PATCH/PUT) to the given endpoint.
+	 * The changed element is identified by the last ID in the path - e.g. the SQL endpoint for /workspaces/{workspaceId}/sqlEndpoints/{itemId}/upgradeMetadataSync.
+	 * Cleared are all cached endpoints containing this ID (e.g. /workspaces/{workspaceId}/lakehouses/{itemId} after a change via /workspaces/{workspaceId}/items/{itemId})
+	 * and the list the element belongs to (e.g. /workspaces/{workspaceId}/sqlEndpoints).
+	 */
+	public static clearCacheForChangedElement(endpoint: string): void {
+		const url = vscode.Uri.parse(this.getFullUrl(endpoint));
+		const segments = url.path.replace(/\/+$/, "").split("/");
+		const idIndex = this.getLastIdIndex(segments, segments.length);
+		if (idIndex < 0) {
+			this.clearCache(endpoint);
+			return;
+		}
+
+		this.clearCacheForId(url, segments[idIndex], segments.slice(0, idIndex).join("/"));
+	}
+
+	/**
+	 * Like clearCacheForChangedElement but for a DELETE request - additionally clears the parent element (the last ID before the deleted element)
+	 * so the deleted element does not show up in any of its lists anymore - e.g. the workspace for /workspaces/{workspaceId}/items/{itemId}
+	 * (including /workspaces/{workspaceId}/lakehouses) or the lakehouse for /workspaces/{workspaceId}/items/{itemId}/shortcuts/{path}/{name}.
+	 */
+	public static clearCacheForDeletedElement(endpoint: string): void {
+		this.clearCacheForChangedElement(endpoint);
+
+		const url = vscode.Uri.parse(this.getFullUrl(endpoint));
+		const segments = url.path.replace(/\/+$/, "").split("/");
+		// the last segment is the deleted element itself
+		const parentIdIndex = this.getLastIdIndex(segments, segments.length - 1);
+		if (parentIdIndex >= 0) {
+			this.clearCacheForId(url, segments[parentIdIndex], segments.slice(0, parentIdIndex).join("/"));
+		}
+	}
+
+	private static getLastIdIndex(segments: string[], beforeIndex: number): number {
+		return segments.slice(0, beforeIndex).map(segment => Helper.isGuid(segment)).lastIndexOf(true);
+	}
+
+	/** Clears all cached GET requests of the same API whose path contains the ID and the list with the given path. */
+	private static clearCacheForId(url: vscode.Uri, id: string, listPath: string): void {
+		id = id.toLowerCase();
+		let clearedEntries = 0;
+
+		for (const cacheKey of this._getCache.keys()) {
+			const cachedUrl = vscode.Uri.parse(cacheKey);
+			const cachedSegments = cachedUrl.path.replace(/\/+$/, "").split("/");
+			const sameApi = cachedUrl.scheme === url.scheme && cachedUrl.authority === url.authority;
+			const containsId = cachedSegments.some(segment => segment.toLowerCase() === id);
+			const isList = cachedSegments.join("/") === listPath;
+
+			if (sameApi && (containsId || isList)) {
+				this._getCache.delete(cacheKey);
+				clearedEntries++;
+			}
+		}
+
+		this.Logger.logDebug(`Cleared ${clearedEntries} cached GET response(s) for element ${id} and list ${listPath}`);
+	}
+
 	static async get<TSuccess = any>(
 		endpoint: string,
 		params?: object,
