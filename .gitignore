@@ -18,6 +18,7 @@ utils/Swagger/definition/
 utils/Swagger/FabricRESTAPI.zip
 
 .clfbox.toml
+.betterleaksignore
 
 # end-to-end tests: VS Code download and service principal credentials
 .vscode-test/

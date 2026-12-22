@@ -5,6 +5,8 @@ import { FabricWorkspaceTreeItem } from './FabricWorkspaceTreeItem';
 import { FabricWorkspaceGenericFolder } from './FabricWorkspaceGenericFolder';
 import { FabricWorkspaceRoleAssignments } from './FabricWorkspaceRoleAssignments';
 import { FabricWorkspaceManagedPrivateEndpoints } from './FabricWorkspaceManagedPrivateEndpoints';
+import { FabricWorkspaceOutboundIpFirewallRules } from './FabricWorkspaceOutboundIpFirewallRules';
+import { FabricWorkspaceOutboundGatewayRules } from './FabricWorkspaceOutboundGatewayRules';
 import { FabricWorkspaceGenericViewer } from './FabricWorkspaceGenericViewer';
 import { FabricWorkspaceTags } from './FabricWorkspaceTags';
 import { FabricWorkspaceRecoverableItems } from './FabricWorkspaceRecoverableItems';
@@ -37,6 +39,8 @@ export class FabricWorkspaceSettings extends FabricWorkspaceGenericFolder {
                 children.push(new FabricWorkspaceTags(this));
                 children.push(new FabricWorkspaceRoleAssignments(this));
                 children.push(new FabricWorkspaceManagedPrivateEndpoints(this));
+                children.push(new FabricWorkspaceOutboundIpFirewallRules(this));
+                children.push(new FabricWorkspaceOutboundGatewayRules(this));
                 children.push(await this.getChildItemLivySessions(this, "spark/livySessions"));
 				children.push(new FabricCustomSparkPools(this));
                 children.push(new FabricWorkspaceGenericViewer("Spark Settings", this, "spark/settings", "GenericViewer", true));

@@ -1,4 +1,6 @@
-import { fetch, getProxyAgent } from './fetch';
+import { fetch, getProxyAgent, Response } from './fetch';
+
+const TOKEN_REQUEST_TIMEOUT_MS = 30 * 1000;
 
 export interface iServicePrincipalToken {
 	accessToken: string;
@@ -21,12 +23,28 @@ export async function acquireServicePrincipalToken(
 		"scope": scope
 	});
 
-	const response = await fetch(endpoint, {
-		method: "POST",
-		headers: { "Content-Type": "application/x-www-form-urlencoded" },
-		body: body.toString(),
-		agent: getProxyAgent()
-	});
+	// without a timeout an unanswered request (e.g. blocked by a firewall/proxy) would block the sign-in forever
+	const controller = new AbortController();
+	const timeout = setTimeout(() => controller.abort(), TOKEN_REQUEST_TIMEOUT_MS);
+	let response: Response;
+	try {
+		response = await fetch(endpoint, {
+			method: "POST",
+			headers: { "Content-Type": "application/x-www-form-urlencoded" },
+			body: body.toString(),
+			agent: getProxyAgent(),
+			signal: controller.signal
+		});
+	}
+	catch (error) {
+		if (controller.signal.aborted) {
+			throw new Error(`No response from '${endpoint}' within ${TOKEN_REQUEST_TIMEOUT_MS / 1000} seconds - check your network/proxy settings!`);
+		}
+		throw new Error(`Could not reach '${endpoint}': ${error instanceof Error ? error.message : String(error)}`);
+	}
+	finally {
+		clearTimeout(timeout);
+	}
 
 	const resultText = await response.text();
 	let result: any = {};
