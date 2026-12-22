@@ -1,5 +1,12 @@
 # Change Log
 
+**v2.33.0**:
+- added `Outbound IP Firewall Rules` and `Outbound Gateway Rules` to the `Workspace Settings` (only available if [outbound access protection](https://learn.microsoft.com/en-us/fabric/security/workspace-outbound-access-protection-overview) is enabled for the workspace)
+  - IP firewall rules are listed with their type, ports and enforcement status and can be updated (via `Show Definition` and saving the file) and deleted
+  - gateway rules show the default action and the allowed gateways; the rules can be updated via `Show Definition` on the folder and single gateways can be removed via `Delete`
+- fixed service principal sign-in hanging forever if the token endpoint does not respond - the request now times out after 30 seconds with an error
+  - added a [FAQ entry](README.md#faq) for sign-in timeouts caused by VS Code's `http.systemCertificates` setting
+
 **v2.32.0**:
 - added LLM tool `fabricStudioExecuteApiOperation` to run any Fabric API POST operation (e.g. creating items, `refreshMetadata`, `preflightMetadataSyncUpgrade`, `upgradeMetadataSync`, running jobs) - previously only operations recognized as "update" could be called
 - added LLM tool `fabricStudioSetApiElements` to create or update (replace) Fabric API elements via PUT operations (e.g. OneLake data access roles, workspace network communication policies)

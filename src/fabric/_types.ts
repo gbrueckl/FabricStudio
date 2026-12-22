@@ -113,6 +113,10 @@ export const fabricApiItemTypes = [
 	, "SQLEndpointBatches"					//	Folder for sql endpoint batches.
 	, "WorkspaceManagedPrivateEndpoints"	//	Folder for workspace managed private endpoints.
 	, "WorkspaceManagedPrivateEndpoint"		//	A workspace managed private endpoint.
+	, "WorkspaceOutboundIpFirewallRules"	//	Folder for workspace outbound IP firewall rules.
+	, "WorkspaceOutboundIpFirewallRule"		//	A workspace outbound IP firewall rule.
+	, "WorkspaceOutboundGatewayRules"		//	Folder for workspace outbound gateway rules.
+	, "WorkspaceOutboundGatewayRule"		//	A gateway allowed by the workspace outbound gateway rules.
 	, "AdminTenantSettings"					//	Folder for admin tenant settings.
 	, "AdminTenantSetting"					//	An admin tenant setting.
 	, "AdminDomains"						//	Folder for admin domains.
@@ -570,6 +574,22 @@ export interface iFabricApiWorkspaceManagedPrivateEndpoint {
 	provisioningState: string; // Provisioning state of endpoint.
 	targetPrivateLinkResourceId: string; // Resource Id of data source for which private endpoint is created
 	targetSubresourceType: string; // Sub-resource pointing to Private-link resoure.
+}
+
+// https://learn.microsoft.com/en-us/rest/api/fabric/core/workspaces/get-outbound-ip-firewall-rule
+export interface iFabricApiWorkspaceOutboundIpFirewallRule {
+	id: string; // The unique identifier of the outbound IP firewall rule.
+	type: "Fqdn" | "Ipv4"; // The type of destination host.
+	host: string; // The fully qualified domain name or single IPv4 address allowed by the rule.
+	ports: string; // The normalized destination port specification allowed by the rule.
+	status?: "Pending" | "Active" | "Failed" | "Deleting"; // The enforcement status of the rule (only returned with include=Status).
+	enforcementErrorCode?: string; // The enforcement failure reason, only present if status is Failed.
+}
+
+// https://learn.microsoft.com/en-us/rest/api/fabric/core/workspaces/get-outbound-gateway-rules
+export interface iFabricApiWorkspaceOutboundGatewayRules {
+	defaultAction: "Allow" | "Deny"; // The default behavior for all gateways that are not explicitly listed in allowedGateways.
+	allowedGateways: { id: string }[]; // The gateways that are explicitly allowed.
 }
 
 export interface iFabricApiTenantSettingSecuritygroup {

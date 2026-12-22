@@ -277,6 +277,10 @@ Please note:
 
 **A:** Please check that a Fabric administrator enabled the tenant setting *Service principals can use Fabric APIs* (and that the service principal is part of the allowed security group, if one is configured) and that the service principal has a role in the workspace you want to access. `PrincipalTypeNotSupported` means that this particular Fabric API only supports user identities - this cannot be fixed in Fabric Studio, please use your user account for these operations.
 
+**Q: The service principal sign-in fails with `No response from 'https://login.microsoftonline.com/.../oauth2/v2.0/token' within 30 seconds`, what can I do?**
+
+**A:** VS Code adds the certificates of your operating system's certificate store to all requests of extensions (setting `http.systemCertificates`, enabled by default). On some Windows machines, loading these certificates hangs and the request to the login endpoint never completes. If the endpoint is reachable outside of VS Code (e.g. via `Invoke-WebRequest` or `curl`), set `"http.systemCertificates": false` in your VS Code user settings and reload the window. Please note that this setting applies to all extensions - if your network uses TLS inspection with a company root certificate, requests may fail with certificate errors afterwards.
+
 **Q: How do I switch between my user account and a service principal?**
 
 **A:** Change the setting `fabricStudio.authenticationMode` to `User` or `ServicePrincipal`. Fabric Studio reconnects automatically with the new identity, the same happens if you change `fabricStudio.servicePrincipalClientId` or (in `ServicePrincipal` mode) `fabricStudio.tenantId`. If you change `fabricStudio.tenantId` while using your user account, please reload VSCode (`Developer: Reload Window`).
