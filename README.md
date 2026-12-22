@@ -12,6 +12,12 @@
 ![Open VSX Rating](https://img.shields.io/open-vsx/rating/GerhardBrueckl/fabricstudio?label=rating&color=pink)
 ![Open VSX Stars](https://img.shields.io/open-vsx/stars/GerhardBrueckl/fabricstudio?label=rating&color=pink)
 
+<p align="center">
+  <a href="vscode:extension/GerhardBrueckl.fabricstudio">
+    <img src="https://img.shields.io/badge/Install%20in%20VS%20Code-green?style=for-the-badge" alt="Install in VSCode">
+  </a>
+</p>
+
 ![Fabric Studio](./images/FabricStudio.png?raw=true "Fabric Studio")
 
 A [VSCode](https://code.visualstudio.com/) extension for managing your Fabric tenant using the [Fabric REST API](https://learn.microsoft.com/en-us/rest/api/fabric/articles/) and modify Fabric items directly from within VSCode.
