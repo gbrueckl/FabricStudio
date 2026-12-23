@@ -281,6 +281,92 @@ const CASES = [
 			{ kind: vscode.NotebookCellKind.Code, language: 'python', kernelKind: 'pyspark', text: '%%pyspark\ndf = spark.sql("SELECT * FROM dimaccount")', metadata: { magic: '%%pyspark', language: 'python', language_group: 'synapse_pyspark' } },
 			{ kind: vscode.NotebookCellKind.Code, language: 'r', kernelKind: 'sparkr', text: 'df = sql("SELECT * FROM dimaccount")\nhead(df, n = 10)', metadata: { language: 'r', language_group: 'synapse_pyspark' } }
 		]
+	},
+	{
+		name: 'Python (Jupyter)',
+		fileName: 'notebook-content.py',
+		source: [
+			'# Fabric notebook source',
+			'',
+			'# METADATA ********************',
+			'',
+			'# META {',
+			'# META   "kernel_info": {',
+			'# META     "name": "jupyter",',
+			'# META     "jupyter_kernel_name": "python3.12"',
+			'# META   },',
+			'# META   "dependencies": {}',
+			'# META }',
+			'',
+			'# MARKDOWN ********************',
+			'',
+			'# # This is a regular Python notebooks',
+			'',
+			'# CELL ********************',
+			'',
+			'print("Hello World!")',
+			'',
+			'# METADATA ********************',
+			'',
+			'# META {',
+			'# META   "language": "python",',
+			'# META   "language_group": "jupyter_python"',
+			'# META }',
+			'',
+			'# CELL ********************',
+			'',
+			'import datetime',
+			'',
+			'# METADATA ********************',
+			'',
+			'# META {',
+			'# META   "language": "python",',
+			'# META   "language_group": "jupyter_python"',
+			'# META }'
+		].join('\n'),
+		notebookMetadata: { kernel_info: { name: 'jupyter', jupyter_kernel_name: 'python3.12' }, dependencies: {} },
+		cells: [
+			{ kind: vscode.NotebookCellKind.Markup, text: '# This is a regular Python notebooks' },
+			{ kind: vscode.NotebookCellKind.Code, language: 'python', text: 'print("Hello World!")', metadata: { language: 'python', language_group: 'jupyter_python' } },
+			{ kind: vscode.NotebookCellKind.Code, language: 'python', text: 'import datetime', metadata: { language: 'python', language_group: 'jupyter_python' } }
+		]
+	},
+	{
+		name: 'PySpark with non-language magic',
+		fileName: 'notebook-content.py',
+		source: [
+			'# Fabric notebook source',
+			'',
+			'# CELL ********************',
+			'',
+			'# MAGIC %%configure',
+			'# MAGIC {',
+			'# MAGIC   "driverMemory": "28g"',
+			'# MAGIC }',
+			'',
+			'# METADATA ********************',
+			'',
+			'# META {',
+			'# META   "language": "python",',
+			'# META   "language_group": "synapse_pyspark"',
+			'# META }',
+			'',
+			'# CELL ********************',
+			'',
+			'print(1)',
+			'',
+			'# METADATA ********************',
+			'',
+			'# META {',
+			'# META   "language": "python",',
+			'# META   "language_group": "synapse_pyspark"',
+			'# META }'
+		].join('\n'),
+		notebookMetadata: {},
+		cells: [
+			{ kind: vscode.NotebookCellKind.Code, language: 'python', text: '%%configure\n{\n  "driverMemory": "28g"\n}', metadata: { magic: '%%configure', language: 'python', language_group: 'synapse_pyspark' } },
+			{ kind: vscode.NotebookCellKind.Code, language: 'python', text: 'print(1)', metadata: { language: 'python', language_group: 'synapse_pyspark' } }
+		]
 	}
 ];
 
@@ -353,7 +439,8 @@ describe('Spark notebook serializer', function () {
 		const edit = new vscode.WorkspaceEdit();
 		edit.set(uri, [vscode.NotebookEdit.insertCells(notebook.cellCount, [
 			new vscode.NotebookCellData(vscode.NotebookCellKind.Code, 'SELECT 1', 'sql'),
-			new vscode.NotebookCellData(vscode.NotebookCellKind.Code, '%%pyspark\nprint(1)', 'python')
+			new vscode.NotebookCellData(vscode.NotebookCellKind.Code, '%%pyspark\nprint(1)', 'python'),
+			new vscode.NotebookCellData(vscode.NotebookCellKind.Code, '%%configure\n{}', 'sql')
 		])]);
 		await vscode.workspace.applyEdit(edit);
 		await notebook.save();
@@ -380,6 +467,18 @@ describe('Spark notebook serializer', function () {
 			'',
 			'-- META {',
 			'-- META   "language": "python",',
+			'-- META   "language_group": "synapse_pyspark"',
+			'-- META }',
+			'',
+			'-- CELL ********************',
+			'',
+			'-- MAGIC %%configure',
+			'-- MAGIC {}',
+			'',
+			'-- METADATA ********************',
+			'',
+			'-- META {',
+			'-- META   "language": "sparksql",',
 			'-- META   "language_group": "synapse_pyspark"',
 			'-- META }'
 		].join('\n');
@@ -471,5 +570,104 @@ describe('Spark notebook kernel', function () {
 		assert.strictEqual(magicLanguage, 'pyspark');
 		assert.strictEqual(magic, 'pyspark');
 		assert.strictEqual(magicCommand, 'df = spark.sql("SELECT * FROM dimaccount")\ndisplay(df)');
+	});
+});
+
+// these tests do not need Fabric access
+describe('Spark notebook editor associations', function () {
+	this.timeout(30000);
+
+	const PATTERNS = ['**/workspaces/*/Notebooks/**/notebook-content.*', '**/*.Notebook/notebook-content.*'];
+
+	function userAssociations() {
+		return vscode.workspace.getConfiguration('workbench').inspect('editorAssociations').globalValue ?? {};
+	}
+
+	async function waitFor(condition, message) {
+		for (let i = 0; i < 50; i++) {
+			if (condition()) {
+				return;
+			}
+			await new Promise(resolve => setTimeout(resolve, 100));
+		}
+		assert.fail(`${message} - current value: ${JSON.stringify(userAssociations())}`);
+	}
+
+	before(async function () {
+		await getApi();
+		await vscode.workspace.getConfiguration('workbench').update('editorAssociations', { '*.foo': 'default' }, vscode.ConfigurationTarget.Global);
+	});
+
+	after(async function () {
+		await vscode.workspace.getConfiguration('fabricStudio').update('viewNotebooksAs', undefined, vscode.ConfigurationTarget.Global);
+		await vscode.workspace.getConfiguration('workbench').update('editorAssociations', undefined, vscode.ConfigurationTarget.Global);
+		await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+	});
+
+	function workspaceAssociations() {
+		return vscode.workspace.getConfiguration('workbench').inspect('editorAssociations').workspaceValue ?? {};
+	}
+
+	async function setViewNotebooksAs(value, target) {
+		await vscode.workspace.getConfiguration('fabricStudio').update('viewNotebooksAs', value, target);
+	}
+
+	it('manages the associations in the workspace settings if viewNotebooksAs is set there', async function () {
+		assert.ok(vscode.workspace.workspaceFolders?.length, 'tests must run with a folder opened');
+		try {
+			// user: Plain Text, workspace: Notebook -> only the workspace gets the associations
+			await setViewNotebooksAs('Plain Text', vscode.ConfigurationTarget.Global);
+			await setViewNotebooksAs('Notebook', vscode.ConfigurationTarget.Workspace);
+			await waitFor(() => PATTERNS.every(p => workspaceAssociations()[p] == 'fabric-spark-notebook'), 'workspace associations were not added');
+			assert.ok(PATTERNS.every(p => userAssociations()[p] == undefined), 'user associations must not be added');
+
+			// user: Notebook, workspace: Plain Text -> the workspace overrides the user associations with the text editor
+			await setViewNotebooksAs('Notebook', vscode.ConfigurationTarget.Global);
+			await setViewNotebooksAs('Plain Text', vscode.ConfigurationTarget.Workspace);
+			await waitFor(() => PATTERNS.every(p => userAssociations()[p] == 'fabric-spark-notebook' && workspaceAssociations()[p] == 'default'), 'workspace associations were not overridden');
+
+			const folder = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fabricstudio-')), 'My.Notebook');
+			fs.mkdirSync(folder);
+			const file = path.join(folder, 'notebook-content.sql');
+			fs.writeFileSync(file, CASES.find(c => c.name == 'SQL').source);
+			await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
+			await waitFor(() => vscode.window.activeTextEditor?.document.uri.fsPath == file, 'notebook-content.sql was not opened as text');
+			assert.strictEqual(vscode.window.activeNotebookEditor, undefined);
+			await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+
+			// workspace value removed -> our workspace associations are removed again
+			await setViewNotebooksAs(undefined, vscode.ConfigurationTarget.Workspace);
+			await waitFor(() => PATTERNS.every(p => workspaceAssociations()[p] == undefined), 'workspace associations were not removed');
+			assert.ok(PATTERNS.every(p => userAssociations()[p] == 'fabric-spark-notebook'), 'user associations must be kept');
+		}
+		finally {
+			await setViewNotebooksAs(undefined, vscode.ConfigurationTarget.Workspace);
+			await vscode.workspace.getConfiguration('workbench').update('editorAssociations', undefined, vscode.ConfigurationTarget.Workspace);
+		}
+	});
+
+	it('defaults to Notebook', async function () {
+		assert.strictEqual(vscode.workspace.getConfiguration('fabricStudio').inspect('viewNotebooksAs').defaultValue, 'Notebook');
+	});
+
+	it('removes only its associations when changed to Plain Text', async function () {
+		await vscode.workspace.getConfiguration('workbench').update('editorAssociations', { '*.foo': 'default', [PATTERNS[0]]: 'fabric-spark-notebook', [PATTERNS[1]]: 'fabric-spark-notebook' }, vscode.ConfigurationTarget.Global);
+		await vscode.workspace.getConfiguration('fabricStudio').update('viewNotebooksAs', 'Plain Text', vscode.ConfigurationTarget.Global);
+		await waitFor(() => PATTERNS.every(p => userAssociations()[p] == undefined), 'associations were not removed');
+		assert.deepStrictEqual(userAssociations(), { '*.foo': 'default' });
+	});
+
+	it('adds the associations when changed to Notebook and keeps existing ones', async function () {
+		await vscode.workspace.getConfiguration('fabricStudio').update('viewNotebooksAs', 'Notebook', vscode.ConfigurationTarget.Global);
+		await waitFor(() => PATTERNS.every(p => userAssociations()[p] == 'fabric-spark-notebook'), 'associations were not added');
+		assert.strictEqual(userAssociations()['*.foo'], 'default');
+
+		// a notebook from a Fabric Git folder is now opened as Spark notebook
+		const folder = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fabricstudio-')), 'My.Notebook');
+		fs.mkdirSync(folder);
+		const file = path.join(folder, 'notebook-content.sql');
+		fs.writeFileSync(file, CASES.find(c => c.name == 'SQL').source);
+		await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
+		await waitFor(() => vscode.window.activeNotebookEditor?.notebook.notebookType == 'fabric-spark-notebook', 'notebook-content.sql was not opened as Spark notebook');
 	});
 });

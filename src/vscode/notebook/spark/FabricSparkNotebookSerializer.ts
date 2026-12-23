@@ -64,10 +64,10 @@ export class FabricSparkNotebookSerializer implements vscode.NotebookSerializer 
 		return Object.keys(this.CELL_METADATA_LANGUAGES).find(key => this.CELL_METADATA_LANGUAGES[key] == magic);
 	}
 
-	// returns the language magic (e.g. "%%sql") if the first line of the code is one
-	private getLanguageMagic(code: string): string {
+	// returns the cell magic (e.g. "%%sql" or "%%configure") if the code starts with one
+	private getCellMagic(code: string): string {
 		const firstToken = code.trimStart().split(/\s/)[0];
-		if (firstToken.startsWith("%%") && SparkLanguageConfigs.getConfigByMagic(firstToken)) {
+		if (/^%%\w+$/.test(firstToken)) {
 			return firstToken;
 		}
 		return undefined;
@@ -168,7 +168,8 @@ export class FabricSparkNotebookSerializer implements vscode.NotebookSerializer 
 					const magicLine = code.split("\n")[0];
 					const magic = magicLine.replace(new RegExp(`^${escapedCommentChars} ${this.MAGIC_PREFIX} `, "gm"), "").trim();
 					cellLanguage = SparkLanguageConfigs.getLanguageByMagic(magic);
-					cell.languageId = SparkLanguageConfigs.getConfigByMagic(magic as SparkNotebookMagic).vscodeLanguage;
+					// AIDEV-NOTE: non-language magics (e.g. %%configure) keep the language of the notebook
+					cell.languageId = SparkLanguageConfigs.getConfigByMagic(magic as SparkNotebookMagic)?.vscodeLanguage ?? notebookLanguage.vscodeLanguage;
 					cell.metadata = { ...cell.metadata, magic: magic };
 					cell.value = code.split("\n").map(line => line.replace(new RegExp(`^${escapedCommentChars} ${this.MAGIC_PREFIX} `, "gm"), "")).join("\n");
 				}
@@ -224,7 +225,7 @@ export class FabricSparkNotebookSerializer implements vscode.NotebookSerializer 
 				cellContent = cell.value;
 
 				// Handle magic if present - also for new cells where the magic was typed (e.g. "%%sql")
-				const magic: string = cell.metadata?.magic ?? this.getLanguageMagic(cell.value);
+				const magic: string = cell.metadata?.magic ?? this.getCellMagic(cell.value);
 				if (magic) {
 					cellContent = cell.value.split("\n").map(line => `${commentChars} ${this.MAGIC_PREFIX} ${line}`).join("\n");
 				}

@@ -65,12 +65,17 @@ async function main() {
 		'security.workspace.trust.enabled': false
 	}, null, '\t'));
 
+	// an (empty) folder is opened so workspace settings can be tested
+	const workspaceDir = path.join(userDataDir, 'workspace');
+	fs.mkdirSync(workspaceDir, { recursive: true });
+
 	let failed = false;
 	try {
 		await runTests({
 			extensionDevelopmentPath: REPO_ROOT,
 			extensionTestsPath: path.join(__dirname, 'suite', 'index.js'),
 			launchArgs: [
+				workspaceDir,
 				'--user-data-dir', userDataDir,
 				'--extensions-dir', path.join(userDataDir, 'extensions'),
 				'--disable-extensions',

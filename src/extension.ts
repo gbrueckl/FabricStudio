@@ -98,6 +98,9 @@ export async function activate(context: vscode.ExtensionContext) {
 			vscode.window.showInformationMessage("Fabric Studio: Service principal signed out - the client secret will be requested again on the next sign-in.");
 		}),
 		vscode.workspace.onDidChangeConfiguration(async (event) => {
+			if (event.affectsConfiguration("fabricStudio.viewNotebooksAs")) {
+				await applySparkNotebookEditorAssociations();
+			}
 			const servicePrincipalChanged = event.affectsConfiguration("fabricStudio.servicePrincipalClientId")
 				|| (event.affectsConfiguration("fabricStudio.tenantId") && FabricConfiguration.authenticationMode == "ServicePrincipal");
 			if (event.affectsConfiguration("fabricStudio.authenticationMode") || servicePrincipalChanged) {
@@ -109,6 +112,8 @@ export async function activate(context: vscode.ExtensionContext) {
 			}
 		})
 	);
+
+	applySparkNotebookEditorAssociations();
 
 	ThisExtension.StatusBarRight = vscode.window.createStatusBarItem("fabricstudio.right", vscode.StatusBarAlignment.Right);
 	// Core.StatusBarRight.show();
@@ -363,6 +368,14 @@ export async function activate(context: vscode.ExtensionContext) {
 	}
 }
 
+
+async function applySparkNotebookEditorAssociations(): Promise<void> {
+	try {
+		await FabricConfiguration.applySparkNotebookEditorAssociations();
+	} catch (error) {
+		ThisExtension.Logger.logError(`Could not update 'workbench.editorAssociations': ${error}`, true);
+	}
+}
 
 async function ensureSparkNotebookKernel(notebook: vscode.NotebookDocument): Promise<void> {
 	try {

@@ -1,12 +1,14 @@
 # Change Log
 
-**v2.33.1**:
+**v2.34.0**:
+- added setting `fabricStudio.viewNotebooksAs` (`Notebook` (default) or `Plain Text`) to open Fabric Spark notebook source files (`notebook-content.*`) from Fabric and from Fabric Git folders (`*.Notebook`) as notebooks - adds/removes the required entries in `workbench.editorAssociations` in the user or workspace settings - wherever `fabricStudio.viewNotebooksAs` is set
 - fixed Spark notebook serializer not removing the comment prefix (e.g. `# ` or `-- `) of markdown cells, so `# # Heading` was shown instead of `# Heading`; the prefix is now also added again when saving
 - fixed Spark notebook serializer writing internal values (`notebookLanguage`, `magic`) and empty `META {}` blocks into the notebook and cell metadata when saving
 - added support for `PARAMETERS CELL` in the Spark notebook serializer - previously the parameters cell was merged into the preceding cell
 - fixed cells of Spark SQL notebooks (`notebook-content.sql`) being executed as `pyspark` - the default kind is now derived from the type of the notebook, `%%` magics still override it
 - fixed R notebooks being detected as Python notebooks (both use `#` for comments) - the notebook language is now taken from the cell metadata (e.g. `"language": "r"`) of the first code cell without a magic and only falls back to the comment characters / guessing from the code
 - new code cells in Spark notebooks now get the `language` / `language_group` metadata of the notebook language (or of their magic) when saving; magics typed into new cells (e.g. `%%sql`) are now saved as `MAGIC` lines
+- fixed Spark notebooks with non-language magics (e.g. `%%configure`) failing to open with `Cannot read properties of undefined (reading 'vscodeLanguage')` - such cells now use the notebook language
 - fixed the Fabric Spark kernel for the default lakehouse of a notebook not being created when a Fabric Spark notebook (`notebook-content.*`) is opened - the kernel is now created (if it does not exist yet) and preferred for the notebook, also for notebooks that were already open when the extension started
 - fixed API notebooks (`.fabnb`) saving the local file path of the notebook (`context.uri`) - only the API path and variables are saved now, a path saved by older versions is ignored
 
