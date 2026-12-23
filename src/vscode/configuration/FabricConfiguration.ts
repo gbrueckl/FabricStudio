@@ -154,6 +154,7 @@ interface iItemTypeFormat {
 }
 
 export type WorkspaceViewGrouping = "by ItemType" | "by Folder";
+export type ViewNotebooksAs = "Plain Text" | "Notebook";
 
 export abstract class FabricConfiguration {
 	static get logLevel(): vscode.LogLevel { return this.getValue("logLevel"); }
@@ -297,6 +298,65 @@ export abstract class FabricConfiguration {
 
 	static get iconStyle(): string {
 		return this.getValue("iconStyle");
+	}
+
+	static get viewNotebooksAs(): ViewNotebooksAs { return this.getValue<ViewNotebooksAs>("viewNotebooksAs") ?? "Plain Text"; }
+
+	static readonly SPARK_NOTEBOOK_TYPE: string = "fabric-spark-notebook";
+	static readonly SPARK_NOTEBOOK_EDITOR_ASSOCIATIONS: string[] = [
+		"**/workspaces/*/Notebooks/**/notebook-content.*", // Fabric Studio file system
+		"**/*.Notebook/notebook-content.*" // Fabric Git folders
+	];
+
+	// AIDEV-NOTE: the entries in workbench.editorAssociations are managed on the level (user/workspace) where viewNotebooksAs is set
+	// - user level: follows the user value (or the default "Plain Text" if it is not set anywhere)
+	// - workspace level: only managed if viewNotebooksAs is set in the workspace; "Plain Text" overrides the user entries with "default"
+	//   (editor associations of user and workspace are merged), our entries are removed again if the workspace value is removed
+	// only our patterns are touched - other associations are kept as they are
+	static async applySparkNotebookEditorAssociations(): Promise<void> {
+		const viewNotebooksAs = this.config.inspect<ViewNotebooksAs>("viewNotebooksAs");
+		const userViewAs: ViewNotebooksAs = viewNotebooksAs?.globalValue ?? viewNotebooksAs?.defaultValue ?? "Plain Text";
+		const userEditor = userViewAs == "Notebook" ? this.SPARK_NOTEBOOK_TYPE : undefined;
+
+		await this.updateSparkNotebookEditorAssociations(vscode.ConfigurationTarget.Global, userEditor);
+
+		const hasWorkspace = (vscode.workspace.workspaceFolders?.length ?? 0) > 0 || vscode.workspace.workspaceFile != undefined;
+		if (hasWorkspace) {
+			let workspaceEditor: string = undefined;
+			if (viewNotebooksAs?.workspaceValue == "Notebook") {
+				workspaceEditor = this.SPARK_NOTEBOOK_TYPE;
+			}
+			else if (viewNotebooksAs?.workspaceValue == "Plain Text" && userEditor) {
+				workspaceEditor = this.TEXT_EDITOR;
+			}
+			await this.updateSparkNotebookEditorAssociations(vscode.ConfigurationTarget.Workspace, workspaceEditor);
+		}
+	}
+
+	private static readonly TEXT_EDITOR: string = "default";
+
+	// sets our patterns to the given editor or removes them (only if they point to the Spark notebook or text editor) if no editor is given
+	private static async updateSparkNotebookEditorAssociations(target: vscode.ConfigurationTarget, editor: string): Promise<void> {
+		const workbenchConfig = vscode.workspace.getConfiguration("workbench");
+		const inspect = workbenchConfig.inspect<{ [pattern: string]: string }>("editorAssociations");
+		const current: { [pattern: string]: string } = (target == vscode.ConfigurationTarget.Global ? inspect?.globalValue : inspect?.workspaceValue) ?? {};
+		const updated = { ...current };
+
+		for (const pattern of this.SPARK_NOTEBOOK_EDITOR_ASSOCIATIONS) {
+			if (editor) {
+				updated[pattern] = editor;
+			}
+			else if ([this.SPARK_NOTEBOOK_TYPE, this.TEXT_EDITOR].includes(updated[pattern])) {
+				delete updated[pattern];
+			}
+		}
+
+		if (JSON.stringify(updated) == JSON.stringify(current)) {
+			return;
+		}
+		const level = target == vscode.ConfigurationTarget.Global ? "user" : "workspace";
+		ThisExtension.Logger.logInfo(`Updating Fabric Spark notebook entries in ${level} setting 'workbench.editorAssociations' (${editor ?? "removed"}) ...`);
+		await workbenchConfig.update("editorAssociations", Object.keys(updated).length > 0 ? updated : undefined, target);
 	}
 
 	static get workspaceViewGrouping(): WorkspaceViewGrouping {

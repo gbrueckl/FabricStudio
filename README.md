@@ -168,24 +168,16 @@ For this to work properly with Spark notebooks read directly from Fabric, you ne
 ],
 ```
 
-Alternatively, you can also make VSCode open all `notebook-content.py` (or other) files as notebooks using these VSCode settings:
+Alternatively, you can make VSCode open the Fabric notebook source files (`notebook-content.py`, `.sql`, `.scala`, `.r`) as notebooks using the setting `fabricStudio.viewNotebooksAs` = `Notebook` (default: `Plain Text`). This adds the following entries to the setting `workbench.editorAssociations` on the same level (user or workspace settings) where `fabricStudio.viewNotebooksAs` is set (user settings if it is not set at all) and removes them again when the setting is changed to `Plain Text`. If it is set to `Plain Text` in the workspace settings while the user settings use `Notebook`, the entries are overridden with `default` (text editor) in the workspace settings - they match notebooks loaded via the Fabric Studio [Custom FileSystemProvider](#custom-filesystemprovider) and notebooks in Fabric Git folders:
 
 ```json
-"workbench.editorAssociations":{
-	"notebook-content.py": "fabric-spark-notebook",
-	"notebook-content.scala": "fabric-spark-notebook",
-	"notebook-content.sql": "fabric-spark-notebook",
-	"notebook-content.r": "fabric-spark-notebook"
+"workbench.editorAssociations": {
+	"**/workspaces/*/Notebooks/**/notebook-content.*": "fabric-spark-notebook",
+	"**/*.Notebook/notebook-content.*": "fabric-spark-notebook"
 }
 ```
 
-To only open notebooks from Fabric directly as VSCode notebooks, you can also use this deviation which will only match the `.py` files loaded via the Fabric Studio [Custom FileSystemProvider](#custom-filesystemprovider):
-
-```json
-"workbench.editorAssociations":{
-	"**/workspaces/*/Notebooks/**/*.py": "fabric-spark-notebook"
-}
-```
+You can of course also add these (or other) patterns to `workbench.editorAssociations` manually.
 
 # Custom FileSystemProvider
 The extension also provides an easy way to interact with all items hosted in Microsoft Fabric and modify their definition. You need to use a [VSCode Workspace](https://code.visualstudio.com/docs/editor/workspaces) for this to work properly.

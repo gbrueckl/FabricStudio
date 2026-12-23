@@ -2,7 +2,7 @@
 	"name": "fabricstudio",
 	"displayName": "Fabric Studio",
 	"description": "Manage and develop Microsoft Fabric from VSCode. For admins and developers!",
-	"version": "2.33.1",
+	"version": "2.34.0",
 	"publisher": "GerhardBrueckl",
 	"icon": "resources/fabric_studio_extension.png",
 	"author": {
@@ -704,6 +704,19 @@
 						"type": "boolean",
 						"default": false,
 						"markdownDescription": "Whether regular Pro workspaces without a capacity should be shown or not. This might make sense for Power BI items as you can still use the TMDL/PBIR editor of Fabric Studio."
+					},
+					"fabricStudio.viewNotebooksAs": {
+						"type": "string",
+						"enum": [
+							"Plain Text",
+							"Notebook"
+						],
+						"enumDescriptions": [
+							"Open Fabric Spark notebook source files (`notebook-content.*`) as plain text files.",
+							"Open Fabric Spark notebook source files (`notebook-content.*`) as notebooks."
+						],
+						"default": "Plain Text",
+						"markdownDescription": "How Fabric Spark notebook source files (`notebook-content.*`) from Fabric (via the Fabric Studio file system) and from Fabric Git folders (`*.Notebook`) are opened. For `Notebook`, the required entries are added to `#workbench.editorAssociations#` in the same settings (user or workspace) where this setting is defined; they are removed again when changing to `Plain Text`."
 					},
 					"fabricStudio.workspaceViewGrouping": {
 						"type": "string",
