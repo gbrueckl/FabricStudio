@@ -92,6 +92,39 @@ export abstract class FabricSparkKernelManager {
 		}
 	}
 
+	// default lakehouse of a notebook - fabric-spark-notebook stores the Fabric metadata directly, ipynb below "metadata"
+	static getDefaultLakehouse(notebook: vscode.NotebookDocument): iFabricApiLakehouse {
+		const lakehouseConfig = notebook.metadata?.dependencies?.lakehouse ?? notebook.metadata?.metadata?.dependencies?.lakehouse;
+		if (!lakehouseConfig?.default_lakehouse) {
+			return undefined;
+		}
+		return {
+			"id": lakehouseConfig.default_lakehouse,
+			"workspaceId": lakehouseConfig.default_lakehouse_workspace_id,
+			"displayName": lakehouseConfig.default_lakehouse_name ?? lakehouseConfig.default_lakehouse,
+			"type": "Lakehouse"
+		} as iFabricApiLakehouse;
+	}
+
+	// AIDEV-NOTE: makes sure the kernel for the default lakehouse of the notebook exists and is preferred for the notebook
+	static async ensureNotebookKernel(notebook: vscode.NotebookDocument): Promise<FabricSparkKernel> {
+		if (notebook.notebookType != "jupyter-notebook" && notebook.notebookType != "fabric-spark-notebook") {
+			return undefined;
+		}
+		const lakehouse = this.getDefaultLakehouse(notebook);
+		if (!lakehouse) {
+			ThisExtension.Logger.logInfo(`Notebook '${notebook.uri.toString()}' has no default lakehouse - no Fabric Spark kernel created.`);
+			return undefined;
+		}
+
+		await this.createKernels(lakehouse);
+
+		const kernel = notebook.notebookType == "jupyter-notebook" ? this.getJupyterKernel(lakehouse) : this.getFabricSparkKernel(lakehouse);
+		kernel?.Controller.updateNotebookAffinity(notebook, vscode.NotebookControllerAffinity.Preferred);
+
+		return kernel;
+	}
+
 	static async removeKernels(lakehouse: iFabricApiLakehouse, logMessages: boolean = true): Promise<void> {
 		if (this.jupyterKernelExists(lakehouse)) {
 			this.removeKernel(this.getJupyterKernelName(lakehouse));

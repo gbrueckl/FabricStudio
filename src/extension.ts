@@ -53,6 +53,7 @@ import { FabricSparkKernelManager } from './vscode/notebook/spark/FabricSparkKer
 import { FabricSqlDatabaseMirroring } from './vscode/treeviews/Workspaces/FabricSqlDatabaseMirroring';
 import { FabricGUIDHoverProvider } from './vscode/hoverProvider/FabricGUIDHoverProvider';
 import { FabricSparkNotebookSerializer } from './vscode/notebook/spark/FabricSparkNotebookSerializer';
+import { FabricSparkKernel } from './vscode/notebook/spark/FabricSparkKernel';
 import { FabricPlatformParser } from './fabric/FabricPlatformParser';
 import { FabricRecoverableItem } from './vscode/treeviews/Workspaces/FabricRecoverableItem';
 import { FabricStudioExportPbipTool } from './vscode/languageModelTools/FabricStudioExportPbipTool';
@@ -188,24 +189,13 @@ export async function activate(context: vscode.ExtensionContext) {
 			FabricNotebookContext.set(e.metadata.guid, metadata);
 		}
 		else if (e.notebookType == "jupyter-notebook" || e.notebookType == "fabric-spark-notebook") {
-			// for Jupyter notebooks we do not have a GUID in the metadata - so we use the URI as key
-			try {
-				ThisExtension.Logger.logInfo("Detected Spark Jupyter Notebook - trying to create Kernels ...");
-				const lakehouseConfig = e.metadata.metadata?.dependencies?.lakehouse;
-
-				await FabricSparkKernelManager.createKernels(
-					{
-						"id": lakehouseConfig?.default_lakehouse,
-						"workspaceId": lakehouseConfig?.default_lakehouse_workspace_id,
-						"displayName": lakehouseConfig?.default_lakehouse_name,
-						"type": "Lakehouse"
-					}
-				)
-			} catch {
-				ThisExtension.Logger.logWarning("Error creating Kernels for Spark Jupyter Notebook - please make sure that the notebook contains the lakehouse configuration!");
-			}
+			await ensureSparkNotebookKernel(e);
 		}
 	});
+	// notebooks that were already open before the extension was activated (e.g. restored editors)
+	for (const notebook of vscode.workspace.notebookDocuments) {
+		ensureSparkNotebookKernel(notebook);
+	}
 
 	vscode.commands.registerCommand('FabricStudio.Notebook.restartSession',
 		(notebook: { notebookEditor: { notebookUri: vscode.Uri } } | undefined | vscode.Uri) => FabricSparkKernelManager.restartNotebookSession(notebook)
@@ -366,11 +356,22 @@ export async function activate(context: vscode.ExtensionContext) {
 			ThisExtension: ThisExtension,
 			FabricApiService: FabricApiService,
 			FabricCommandBuilder: FabricCommandBuilder,
-			FabricConfiguration: FabricConfiguration
+			FabricConfiguration: FabricConfiguration,
+			FabricSparkKernel: FabricSparkKernel,
+			FabricSparkKernelManager: FabricSparkKernelManager
 		};
 	}
 }
 
+
+async function ensureSparkNotebookKernel(notebook: vscode.NotebookDocument): Promise<void> {
+	try {
+		ThisExtension.Logger.logInfo("Detected Spark Notebook - trying to create Kernel for its default lakehouse ...");
+		await FabricSparkKernelManager.ensureNotebookKernel(notebook);
+	} catch (error) {
+		ThisExtension.Logger.logWarning(`Error creating Kernel for Spark Notebook '${notebook.uri.toString()}': ${error}`);
+	}
+}
 
 export function deactivate() {
 	ThisExtension.cleanUp();

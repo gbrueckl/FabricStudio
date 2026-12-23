@@ -93,7 +93,7 @@ export class FabricSparkKernel implements vscode.NotebookController {
 	}
 
 	private async initializeNotebookLivySession(notebook: vscode.NotebookDocument): Promise<FabricSparkLivySession> {
-		const language = notebook.metadata?.metadata?.language_info?.name as SparkNotebookLanguage;
+		const language = this.getNotebookLanguage(notebook);
 
 		let session: FabricSparkLivySession = await FabricSparkLivySession.getNewSession(this.lakehouse.workspaceId, this.lakehouse.id, language, notebook.uri);
 		// persist the session for this notebook
@@ -145,14 +145,21 @@ export class FabricSparkKernel implements vscode.NotebookController {
 		}
 	}
 
+	// AIDEV-NOTE: the default kind is derived from the type of the notebook (e.g. notebook-content.sql -> "sql", notebook-content.py -> "pyspark")
+	// fabric-spark-notebook stores it as notebookLanguage, ipynb as language_info (e.g. "python")
+	private getNotebookLanguage(notebook: vscode.NotebookDocument): SparkNotebookLanguage {
+		return notebook.metadata?.notebookLanguage?.language
+			?? SparkLanguageConfigs.getLanguageByVSCodeLanguage(notebook.metadata?.metadata?.language_info?.name)
+			?? "pyspark";
+	}
+
 	private parseCell(cell: vscode.NotebookCell): [SparkNotebookLanguage, string, SparkNotebookMagic] {
 		let cmd: string = cell.document.getText();
 		let commandText: string = cmd;
 
-		// defaults should come from current session?!
-		const defaultLanguage = cell.notebook.metadata?.metadata?.language_info?.name as SparkNotebookLanguage;
-		let language: SparkNotebookLanguage = defaultLanguage || "pyspark";
-		let magicText: string = defaultLanguage || "pyspark";
+		// the notebook language is the default, magics (below) override it
+		let language: SparkNotebookLanguage = this.getNotebookLanguage(cell.notebook);
+		let magicText: string = language;
 
 		// Fabric uses '%%' for magics - Jupyter uses '%'
 		if (cmd[0] == "%") {
