@@ -59,6 +59,11 @@ export class SparkLanguageConfigs {
 		return lang;
 	}
 
+	static getLanguageByVSCodeLanguage(vscodeLanguage: string): SparkNotebookLanguage {
+		let lang = this._config.find(l => l.vscodeLanguage === vscodeLanguage?.toLowerCase());
+		return lang ? lang.language : undefined;
+	}
+
 	static getCommentCharByLanguage(language: SparkNotebookLanguage): string {
 		let lang = this._config.find(l => l.language.toLowerCase() === language.toLowerCase());
 		return lang ? lang.commentChar : undefined;

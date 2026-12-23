@@ -1,5 +1,15 @@
 # Change Log
 
+**v2.33.1**:
+- fixed Spark notebook serializer not removing the comment prefix (e.g. `# ` or `-- `) of markdown cells, so `# # Heading` was shown instead of `# Heading`; the prefix is now also added again when saving
+- fixed Spark notebook serializer writing internal values (`notebookLanguage`, `magic`) and empty `META {}` blocks into the notebook and cell metadata when saving
+- added support for `PARAMETERS CELL` in the Spark notebook serializer - previously the parameters cell was merged into the preceding cell
+- fixed cells of Spark SQL notebooks (`notebook-content.sql`) being executed as `pyspark` - the default kind is now derived from the type of the notebook, `%%` magics still override it
+- fixed R notebooks being detected as Python notebooks (both use `#` for comments) - the notebook language is now taken from the cell metadata (e.g. `"language": "r"`) of the first code cell without a magic and only falls back to the comment characters / guessing from the code
+- new code cells in Spark notebooks now get the `language` / `language_group` metadata of the notebook language (or of their magic) when saving; magics typed into new cells (e.g. `%%sql`) are now saved as `MAGIC` lines
+- fixed the Fabric Spark kernel for the default lakehouse of a notebook not being created when a Fabric Spark notebook (`notebook-content.*`) is opened - the kernel is now created (if it does not exist yet) and preferred for the notebook, also for notebooks that were already open when the extension started
+- fixed API notebooks (`.fabnb`) saving the local file path of the notebook (`context.uri`) - only the API path and variables are saved now, a path saved by older versions is ignored
+
 **v2.33.0**:
 - added `Outbound IP Firewall Rules` and `Outbound Gateway Rules` to the `Workspace Settings` (only available if [outbound access protection](https://learn.microsoft.com/en-us/fabric/security/workspace-outbound-access-protection-overview) is enabled for the workspace)
   - IP firewall rules are listed with their type, ports and enforcement status and can be updated (via `Show Definition` and saving the file) and deleted

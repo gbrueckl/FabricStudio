@@ -51,7 +51,9 @@ export class FabricNotebookContext {
 
 	static saveToMetadata(metadata: { [key: string]: any }): { [key: string]: any } {
 		if (metadata?.guid) {
-			metadata.context = FabricNotebookContext.get(metadata.guid);
+			const context = FabricNotebookContext.get(metadata.guid);
+			// AIDEV-NOTE: only persist what is needed to restore the context - the URI is session specific (and a local path)
+			metadata.context = context ? { apiRootPath: context.apiRootPath, variables: context.variables } : metadata.context;
 			metadata.guid = undefined;
 		}
 
@@ -65,9 +67,6 @@ export class FabricNotebookContext {
 		if (metadata?.context) {
 			if (metadata.context.apiRootPath) {
 				newContext.apiRootPath = metadata.context.apiRootPath;
-			}
-			if (metadata.context.uri) {
-				newContext.uri = metadata.context.uri;
 			}
 			if (metadata.context.variables) {
 				newContext.variables = metadata.context.variables;
