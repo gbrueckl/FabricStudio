@@ -715,7 +715,7 @@
 							"Open Fabric Spark notebook source files (`notebook-content.*`) as plain text files.",
 							"Open Fabric Spark notebook source files (`notebook-content.*`) as notebooks."
 						],
-						"default": "Notebook",
+						"default": "Plain Text",
 						"markdownDescription": "How Fabric Spark notebook source files (`notebook-content.*`) from Fabric (via the Fabric Studio file system) and from Fabric Git folders (`*.Notebook`) are opened. For `Notebook`, the required entries are added to `#workbench.editorAssociations#` in the same settings (user or workspace) where this setting is defined; they are removed again when changing to `Plain Text`."
 					},
 					"fabricStudio.workspaceViewGrouping": {

@@ -168,7 +168,7 @@ For this to work properly with Spark notebooks read directly from Fabric, you ne
 ],
 ```
 
-Alternatively, you can make VSCode open the Fabric notebook source files (`notebook-content.py`, `.sql`, `.scala`, `.r`) as notebooks using the setting `fabricStudio.viewNotebooksAs` = `Notebook` (default). This adds the following entries to the setting `workbench.editorAssociations` on the same level (user or workspace settings) where `fabricStudio.viewNotebooksAs` is set (user settings if it is not set at all) and removes them again when the setting is changed to `Plain Text`. If it is set to `Plain Text` in the workspace settings while the user settings use `Notebook`, the entries are overridden with `default` (text editor) in the workspace settings - they match notebooks loaded via the Fabric Studio [Custom FileSystemProvider](#custom-filesystemprovider) and notebooks in Fabric Git folders:
+Alternatively, you can make VSCode open the Fabric notebook source files (`notebook-content.py`, `.sql`, `.scala`, `.r`) as notebooks using the setting `fabricStudio.viewNotebooksAs` = `Notebook` (default: `Plain Text`). This adds the following entries to the setting `workbench.editorAssociations` on the same level (user or workspace settings) where `fabricStudio.viewNotebooksAs` is set (user settings if it is not set at all) and removes them again when the setting is changed to `Plain Text`. If it is set to `Plain Text` in the workspace settings while the user settings use `Notebook`, the entries are overridden with `default` (text editor) in the workspace settings - they match notebooks loaded via the Fabric Studio [Custom FileSystemProvider](#custom-filesystemprovider) and notebooks in Fabric Git folders:
 
 ```json
 "workbench.editorAssociations": {

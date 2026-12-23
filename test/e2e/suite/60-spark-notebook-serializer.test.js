@@ -646,8 +646,8 @@ describe('Spark notebook editor associations', function () {
 		}
 	});
 
-	it('defaults to Notebook', async function () {
-		assert.strictEqual(vscode.workspace.getConfiguration('fabricStudio').inspect('viewNotebooksAs').defaultValue, 'Notebook');
+	it('defaults to Plain Text', async function () {
+		assert.strictEqual(vscode.workspace.getConfiguration('fabricStudio').inspect('viewNotebooksAs').defaultValue, 'Plain Text');
 	});
 
 	it('removes only its associations when changed to Plain Text', async function () {

@@ -1,7 +1,7 @@
 # Change Log
 
 **v2.34.0**:
-- added setting `fabricStudio.viewNotebooksAs` (`Notebook` (default) or `Plain Text`) to open Fabric Spark notebook source files (`notebook-content.*`) from Fabric and from Fabric Git folders (`*.Notebook`) as notebooks - adds/removes the required entries in `workbench.editorAssociations` in the user or workspace settings - wherever `fabricStudio.viewNotebooksAs` is set
+- added setting `fabricStudio.viewNotebooksAs` (`Plain Text` (default) or `Notebook`) to open Fabric Spark notebook source files (`notebook-content.*`) from Fabric and from Fabric Git folders (`*.Notebook`) as notebooks - adds/removes the required entries in `workbench.editorAssociations` in the user or workspace settings - wherever `fabricStudio.viewNotebooksAs` is set
 - fixed Spark notebook serializer not removing the comment prefix (e.g. `# ` or `-- `) of markdown cells, so `# # Heading` was shown instead of `# Heading`; the prefix is now also added again when saving
 - fixed Spark notebook serializer writing internal values (`notebookLanguage`, `magic`) and empty `META {}` blocks into the notebook and cell metadata when saving
 - added support for `PARAMETERS CELL` in the Spark notebook serializer - previously the parameters cell was merged into the preceding cell

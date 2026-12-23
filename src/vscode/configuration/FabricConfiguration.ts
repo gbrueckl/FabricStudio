@@ -300,7 +300,7 @@ export abstract class FabricConfiguration {
 		return this.getValue("iconStyle");
 	}
 
-	static get viewNotebooksAs(): ViewNotebooksAs { return this.getValue<ViewNotebooksAs>("viewNotebooksAs") ?? "Notebook"; }
+	static get viewNotebooksAs(): ViewNotebooksAs { return this.getValue<ViewNotebooksAs>("viewNotebooksAs") ?? "Plain Text"; }
 
 	static readonly SPARK_NOTEBOOK_TYPE: string = "fabric-spark-notebook";
 	static readonly SPARK_NOTEBOOK_EDITOR_ASSOCIATIONS: string[] = [
@@ -309,13 +309,13 @@ export abstract class FabricConfiguration {
 	];
 
 	// AIDEV-NOTE: the entries in workbench.editorAssociations are managed on the level (user/workspace) where viewNotebooksAs is set
-	// - user level: follows the user value (or the default "Notebook" if it is not set anywhere)
+	// - user level: follows the user value (or the default "Plain Text" if it is not set anywhere)
 	// - workspace level: only managed if viewNotebooksAs is set in the workspace; "Plain Text" overrides the user entries with "default"
 	//   (editor associations of user and workspace are merged), our entries are removed again if the workspace value is removed
 	// only our patterns are touched - other associations are kept as they are
 	static async applySparkNotebookEditorAssociations(): Promise<void> {
 		const viewNotebooksAs = this.config.inspect<ViewNotebooksAs>("viewNotebooksAs");
-		const userViewAs: ViewNotebooksAs = viewNotebooksAs?.globalValue ?? viewNotebooksAs?.defaultValue ?? "Notebook";
+		const userViewAs: ViewNotebooksAs = viewNotebooksAs?.globalValue ?? viewNotebooksAs?.defaultValue ?? "Plain Text";
 		const userEditor = userViewAs == "Notebook" ? this.SPARK_NOTEBOOK_TYPE : undefined;
 
 		await this.updateSparkNotebookEditorAssociations(vscode.ConfigurationTarget.Global, userEditor);
